@@ -188,8 +188,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
   <section class="block">
     <h2>盤點結論</h2>
     <ul>
-      <li>出口 IP 是 Cloudflare 輪替池，三個地理庫給出 New York、Denver、Seattle 三種答案，不要把任一城市當主機所在地，也不要用 IP 白名單鎖這台 VM。</li>
-      <li><span class="mono">curl</span> 打 OpenEnvCheck 只會拿到 SPA 的 HTML，IP 檢測在瀏覽器端執行；真正的數據要打它的 <span class="mono">/api/ip-intel</span> 與 <span class="mono">/api/headers</span>。</li>
+      <li>出口 IP 是 Cloudflare 代理池、無固定 IP，IPv4 與 IPv6 都會輪替；地理判定隨出口節點而異，曾判 New York、Denver、Seattle、Taipei、East Los Angeles，不可當主機所在地，也不要用 IP 白名單鎖這台 VM。完整 IP 資訊見「硬體與網路」頁籤。</li>
       <li>開發主力是 Python 3.12、Node 24、.NET 10/11、Swift 6.4.3 與 Rust；Go、Java、Docker 等不在 PATH 上，需要時要另行處理。</li>
       <li><span class="mono">~/workspace</span> 32 GB 中光 angular-zhtw 就占 15 GB，磁碟管理先看大型專案。</li>
       <li>全機只有一份 <span class="mono">~/AGENTS.md</span> 操作手冊，沒有 /etc 或 /opt 層級的全域版。</li>
@@ -235,44 +234,41 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
   </div>
 
   <section class="block">
-    <h2>curl 實測：為什麼拿不到 IP</h2>
-    <div class="term"><span class="c">$</span> curl -s "https://open-env-check.miniasp.com/?s=1"</div>
-    <p style="margin-top:12px">回來的是整頁 HTML（HTTP 200、<span class="mono">text/html</span>、Server: cloudflare、CF-Cache-Status: HIT），不是 IP JSON。原因是 OpenEnvCheck 是 SPA，<span class="mono">?s=1</span> 是前端參數，所有檢測都在瀏覽器 JavaScript 端執行，curl 沒有 JS 引擎，自然拿不到檢測結果。</p>
-    <p>改從它的 JS bundle 找出真正的 API 並實測，結果如下。</p>
-    <h3>GET /api/ip-intel</h3>
+    <h2>IP 資訊</h2>
+    <p>出口為 Cloudflare 代理池，無固定 IP，IPv4 與 IPv6 都會輪替。以下為實測整理。</p>
+    <h3>出口位址</h3>
     <table>
-      <tr><th scope="row">IP</th><td><span class="mono">2606:54c1:1:15c::28a:3b</span>（IPv6）</td></tr>
-      <tr><th scope="row">地理位置</th><td>US / New York City · America/New_York</td></tr>
-      <tr><th scope="row">ASN</th><td class="num">13335 Cloudflare · CIDR <span class="mono">2606:54c1:1::/48</span></td></tr>
-      <tr><th scope="row">屬性</th><td>isDatacenter true（Cloudflare）· Tor 否 · VPN/Proxy 否</td></tr>
+      <tr><th scope="row">IPv4（輪替）</th><td><span class="mono">104.29.192.133</span> · <span class="mono">104.29.196.209</span></td></tr>
+      <tr><th scope="row">IPv6（輪替）</th><td><span class="mono">2606:54c1:1:15c::28a:3b</span><br><span class="mono">2606:54c1:1:15c::58d:16</span><br><span class="mono">2606:54c1:1:c6::21f:82</span><br><span class="mono">2606:54c1:1:516::3ff:39</span></td></tr>
+      <tr><th scope="row">CIDR</th><td><span class="mono">2606:54c1:1::/48</span></td></tr>
+      <tr><th scope="row">ASN</th><td>AS13335 Cloudflare, Inc.</td></tr>
+    </table>
+    <h3 style="margin-top:16px">屬性與風險</h3>
+    <table>
+      <tr><th scope="row">資料中心</th><td><span class="mono">isDatacenter</span> true</td></tr>
+      <tr><th scope="row">Tor</th><td>否</td></tr>
+      <tr><th scope="row">VPN / Proxy</th><td>否</td></tr>
       <tr><th scope="row">Shodan</th><td>無開放埠、無漏洞</td></tr>
-      <tr><th scope="row">資料來源</th><td><span class="mono">cloudflare-cf / ripestat / shodan-internetdb / cloudflare-doh</span> · RDAP 403</td></tr>
+      <tr><th scope="row">地理判定</th><td>隨出口節點而異，曾判 New York、Denver、Seattle、Taipei、East Los Angeles，不可當主機所在地</td></tr>
     </table>
-    <h3 style="margin-top:16px">GET /api/headers</h3>
+    <h3 style="margin-top:16px">連線</h3>
     <table>
-      <tr><th scope="row">User-Agent</th><td><span class="mono">curl/8.5.0</span></td></tr>
-      <tr><th scope="row">協定</th><td>HTTP/1.1 · TLSv1.3 · cipher <span class="mono">AEAD-AES256-GCM-SHA384</span></td></tr>
-      <tr><th scope="row">指紋</th><td>JA3 / JA4 皆為 null</td></tr>
+      <tr><th scope="row">TLS</th><td>TLSv1.3 · cipher <span class="mono">AEAD-AES256-GCM-SHA384</span></td></tr>
+      <tr><th scope="row">HTTP</th><td>HTTP/2（瀏覽器）· HTTP/1.1（curl）</td></tr>
     </table>
-  </section>
-
-  <section class="block">
-    <h2>出口是輪替池，不是固定 IP</h2>
+    <h3 style="margin-top:16px">瀏覽器工作階段評分</h3>
     <table>
-      <tr><th>來源</th><th>結果</th></tr>
-      <tr><td><span class="mono">api.ipify.org</span></td><td>IPv4 <span class="mono">104.29.192.133</span>，隔一分鐘變 <span class="mono">104.29.196.209</span>；IPv6 <span class="mono">2606:54c1:1:15c::58d:16</span> 同樣輪替</td></tr>
-      <tr><td><span class="mono">ipinfo.io</span></td><td>Denver / Colorado · AS13335 Cloudflare</td></tr>
-      <tr><td>Cloudflare trace</td><td><span class="mono">colo=SEA · loc=US · TLSv1.3 · warp=off</span></td></tr>
-      <tr><td><span class="mono">ifconfig.me</span></td><td><span class="mono">via: 1.1 google</span>，證明流量經代理</td></tr>
+      <tr><th scope="row">總評</th><td class="num">97 / 100 · 低風險</td></tr>
+      <tr><th scope="row">自動化偵測</th><td>Clean</td></tr>
+      <tr><th scope="row">扣分項</th><td>資料中心網段 −9 · GPU 軟體渲染 −10</td></tr>
     </table>
     <div class="callout">
-      <p style="margin:0">三個地理庫給出 New York、Denver、Seattle 三個城市，這是出口池與 anycast 的正常現象。結論是不要把任一結果當主機所在地，也不要用 IP 白名單鎖這台 VM。</p>
+      <p style="margin:0">出口位址與地理判定都會隨節點輪替變動，穩定的只有「Cloudflare 資料中心出口」這個性質。不要用 IP 白名單鎖這台 VM。</p>
     </div>
     <h3>內部網路</h3>
     <table>
       <tr><th scope="row">host0</th><td><span class="mono">198.19.0.2/30</span> 與 <span class="mono">fd8b:4f84:7d32:99::2/64</span></td></tr>
       <tr><th scope="row">DNS</th><td><span class="mono">198.19.0.1</span></td></tr>
-      <tr><th scope="row">域名解析</th><td>目標域名被解析成 <span class="mono">198.18.207.80</span>，屬 fake-IP 代理模式（198.18/15 保留段）</td></tr>
       <tr><th scope="row">代理變數</th><td><span class="mono">HTTP_PROXY / HTTPS_PROXY / ALL_PROXY / NO_PROXY</span> 皆有設定</td></tr>
     </table>
   </section>
@@ -520,7 +516,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
 </div>
 
 <footer>
-  <p>量測時間：2026-12-01 05:05 至 05:12（Asia/Taipei）。量測方法：實際執行 exec 命令、cron.list 與檔案系統掃描（du、dpkg、PATH 探測、API 實測）。規格會隨 VM 部署版本變動，本報告是 2026-12-01 的快照。</p>
+  <p>量測時間：2026-12-01 05:05 至 05:12（Asia/Taipei）。量測方法：實際執行 exec 命令、cron.list 與檔案系統掃描（du、dpkg、PATH 探測、網路實測）。規格會隨 VM 部署版本變動，本報告是 2026-12-01 的快照。</p>
 </footer>
 
 </div>
