@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Muse VM 執行環境盤點報告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --surface2:#e4ebf0; --ink:#17242f; --muted:#54687a; --line:#d3dde4;
+  --primary:#1f5f8b; --primary-dark:#174a6d; --primary-soft:#dcebf5; --teal:#2a7f6f; --amber:#b7791f; --red:#b3402e;
+  --bar2:#5b8db0; --bar3:#9dbfd6; --track:#dde5eb;
+  --h:20px; --b:15px; --s:13px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#10181f; --surface:#18242f; --surface2:#1f303f; --ink:#e7eef3; --muted:#9db0bf; --line:#2c3f4f; --primary:#6aa8d2; --primary-dark:#9cc6e4; --primary-soft:#22384a; --track:#2a3d4d; --bar2:#4d7fa3; --bar3:#33566e; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;font-size:var(--b);line-height:1.65;-webkit-font-smoothing:antialiased}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--s);word-break:break-all}
+.num{font-variant-numeric:tabular-nums}
+h1{font-size:30px;line-height:1.25;font-weight:900;letter-spacing:-.02em;margin:0}
+h2{font-size:var(--h);line-height:1.35;font-weight:700;margin:0 0 12px;color:var(--ink)}
+h3{font-size:var(--b);font-weight:700;margin:0 0 8px}
+p{margin:0 0 10px;max-width:68ch}
+.small{font-size:var(--s);color:var(--muted)}
+a{color:var(--primary)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 56px}
+.masthead{padding:28px 0 0}
+.masthead .sub{color:var(--muted);margin-top:8px;max-width:72ch}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px}
+.kpi{background:var(--surface);padding:14px 16px}
+.kpi b{display:block;font-size:24px;line-height:1.2;font-weight:900;color:var(--primary);font-variant-numeric:tabular-nums}
+.kpi span{font-size:var(--s);color:var(--muted)}
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px}
+.tablist{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);padding:4px;flex-wrap:wrap}
+.tab{flex:1 0 auto;min-height:44px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--b);font-weight:500;padding:8px 14px;cursor:pointer;border-radius:2px;transition:background-color .18s ease-out,color .18s ease-out,transform .18s ease-out;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--primary);color:#fff;font-weight:700}
+.panel{display:none}
+.panel.active{display:block;animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:20px}
+section.block{background:var(--surface);border-top:3px solid var(--primary);padding:20px;margin-top:20px}
+section.block:first-child{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:var(--b)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:var(--s)}
+td:first-child{font-weight:500}
+tr:last-child td{border-bottom:0}
+.bar-row{display:grid;grid-template-columns:170px 1fr 86px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.bar-row:last-child{border-bottom:0}
+.bar-label{font-size:var(--s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{height:14px;background:var(--track)}
+.bar-fill{height:100%;background:var(--primary);width:0;transition:width .6s ease-out}
+.bar-fill.c2{background:var(--bar2)} .bar-fill.c3{background:var(--bar3)} .bar-fill.teal{background:var(--teal)} .bar-fill.amber{background:var(--amber)}
+.bar-val{font-size:var(--s);text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:var(--s);color:var(--muted);margin-top:10px}
+.dot{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:baseline}
+.donut-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.donut{flex:0 0 auto}
+.donut text{font-family:"Noto Sans TC",sans-serif}
+ul{margin:0 0 10px;padding-left:20px}
+li{margin-bottom:5px}
+.callout{border-left:3px solid var(--amber);background:var(--surface2);padding:14px 16px;margin:14px 0}
+.callout.blue{border-left-color:var(--primary)}
+.callout.red{border-left-color:var(--red)}
+pre.tree{background:#13222e;color:#d7e6f0;padding:16px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:var(--s);line-height:1.7;margin:0}
+.term{background:#13222e;color:#d7e6f0;padding:14px 16px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:var(--s);line-height:1.7;white-space:pre-wrap;word-break:break-all}
+.term .c{color:#8fb8d4}
+.arch{display:flex;flex-direction:column;align-items:center;gap:0;margin:8px 0 4px}
+.arch-box{background:var(--surface2);border:1px solid var(--line);border-top:3px solid var(--primary);padding:12px 16px;text-align:center;max-width:520px;width:100%}
+.arch-box b{display:block;font-size:var(--b)}
+.arch-box span{font-size:var(--s);color:var(--muted)}
+.arch-arrow{width:2px;height:26px;background:var(--primary);position:relative;flex:0 0 auto}
+.arch-arrow::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top:8px solid var(--primary);border-bottom:0}
+.arch-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%}
+.arch-row.three{grid-template-columns:repeat(3,1fr)}
+.arch-row .arch-box{max-width:none}
+.yes{color:var(--teal);font-weight:700}.no{color:var(--red);font-weight:700}
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--s);color:var(--muted)}
+.toggle{display:flex;gap:4px;margin-bottom:8px}
+.toggle button{min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:var(--s);padding:6px 14px;cursor:pointer;transition:background-color .18s ease-out,color .18s ease-out}
+.toggle button[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
+@media (max-width:760px){
+  h1{font-size:25px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .tab{flex:1 1 30%;white-space:normal}
+  .bar-row{grid-template-columns:1fr auto;grid-template-areas:"label val" "track track";gap:4px 10px}
+  .bar-label{grid-area:label;white-space:normal;overflow:visible;text-overflow:clip}
+  .bar-track{grid-area:track}
+  .bar-val{grid-area:val}
+  pre.tree{white-space:pre-wrap;word-break:break-word;overflow-x:visible}
+  .arch-row,.arch-row.three{grid-template-columns:1fr 1fr}
+  .wrap{padding:0 14px 44px}
+  th,td{padding:7px 6px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .bar-fill{width:var(--w)!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="masthead">
+  <h1>Muse VM 執行環境盤點報告</h1>
+  <p class="sub">主機 <span class="mono">htch-runtime</span> 的硬體、網路、預裝軟體、資料夾結構與 AI Agent 架構盤點。所有數字來自 2026-12-01 05:05 至 05:12（Asia/Taipei）在本機實際執行命令量測。</p>
+  <div class="kpis" role="list" aria-label="關鍵數字">
+    <div class="kpi" role="listitem"><b class="num">4 vCPU · 7.7 GiB</b><span>VM 可見規格（沙箱配額另計）</span></div>
+    <div class="kpi" role="listitem"><b class="num">150 GB · 已用 17%</b><span>/home/hatch 持久磁碟</span></div>
+    <div class="kpi" role="listitem"><b class="num">219 skills · 221 connectors</b><span>系統加自訂合計</span></div>
+    <div class="kpi" role="listitem"><b class="num">約 61 個排程</b><span>cron.list 實測，含系統排程</span></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="報告分頁">
+  <div class="tablist" role="tablist">
+    <button class="tab" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true">總覽</button>
+    <button class="tab" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false">硬體與網路</button>
+    <button class="tab" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false">軟體清單</button>
+    <button class="tab" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false">資料夾結構</button>
+    <button class="tab" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false">AI Agent 架構</button>
+  </div>
+</nav>
+
+<!-- ============ 總覽 ============ -->
+<div class="panel active" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+  <section class="block">
+    <h2>這台 VM 是什麼</h2>
+    <p>這是一台 KVM 全虛擬化的 Ubuntu 主機，跑 Muse 的 runtime。VM 本身常被新部署取代，真正持久的是 <span class="mono">/home/hatch</span> 這顆 150 GB 的 btrfs 磁碟，所以工具鏈、專案與記憶都放在 home 底下，根目錄只是 7.5 GB 的 overlay 系統層。</p>
+    <table>
+      <tr><th scope="row">主機名</th><td><span class="mono">htch-runtime</span></td><th scope="row">映像</th><td><span class="mono">hatch-image 0.1.46</span></td></tr>
+      <tr><th scope="row">作業系統</th><td>Ubuntu 24.04.5 LTS (Noble Numbat)</td><th scope="row">Kernel</th><td><span class="mono">Linux 7.0.0-44-generic x86_64</span></td></tr>
+      <tr><th scope="row">Uptime</th><td class="num">1 小時 12 分（快照當下）</td><th scope="row">Load average</th><td class="num">2.11 / 1.35 / 1.18</td></tr>
+    </table>
+    <div class="callout blue">
+      <h3>兩個層次的規格不要混為一談</h3>
+      <p style="margin:0">VM 可見的是 4 vCPU 與 7.7 GiB 記憶體；Muse runtime 沙箱實際配額是 1.5 顆共享 CPU 與 6 GiB（6144 MiB）記憶體。效能瓶頸以沙箱配額為準，系統工具看到的數字是 VM 層的。</p>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="block" style="margin-top:0">
+      <h2>磁碟用量</h2>
+      <div class="bar-row"><span class="bar-label mono">/home/hatch</span><div class="bar-track"><div class="bar-fill" style="--w:17%" data-w="17"></div></div><span class="bar-val num">25 / 150 GB</span></div>
+      <div class="bar-row"><span class="bar-label mono">/ (overlay)</span><div class="bar-track"><div class="bar-fill c2" style="--w:100%" data-w="100"></div></div><span class="bar-val num">7.5 GB 系統層</span></div>
+      <div class="bar-row"><span class="bar-label mono">/tmp (tmpfs)</span><div class="bar-track"><div class="bar-fill amber" style="--w:34%" data-w="34"></div></div><span class="bar-val num">512 MB 上限</span></div>
+      <p class="small" style="margin-top:10px">/home 可用 126 GB。<span class="mono">/tmp</span> 只有 512 MB，大型下載與解壓會爆，TOOLS.md 明文要求先把 <span class="mono">TMPDIR</span> 指到 home。</p>
+    </section>
+
+    <section class="block" style="margin-top:0">
+      <h2>記憶體</h2>
+      <div class="donut-wrap">
+        <svg class="donut" width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="記憶體 donut 圖：總量 7.7 GiB，已用 6.6 GiB，available 1.1 GiB">
+          <circle cx="66" cy="66" r="54" fill="none" stroke="var(--track)" stroke-width="16"/>
+          <circle cx="66" cy="66" r="54" fill="none" stroke="#1f5f8b" stroke-width="16" stroke-dasharray="290.8 339.3" transform="rotate(-90 66 66)"/>
+          <text x="66" y="62" text-anchor="middle" font-size="20" font-weight="900" fill="var(--ink)">85.7%</text>
+          <text x="66" y="82" text-anchor="middle" font-size="13" fill="var(--muted)">已用</text>
+        </svg>
+        <div>
+          <p style="margin:0"><span class="dot" style="background:#1f5f8b"></span>已用 <b class="num">6.6 GiB</b></p>
+          <p style="margin:0"><span class="dot" style="background:var(--track)"></span>Available <b class="num">1.1 GiB</b></p>
+          <p class="small" style="margin:6px 0 0">Buff/cache 1.1 GiB · Swap 1.0 GiB 已用 412 MiB · 總量 7.7 GiB</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="block">
+    <h2>Agent 擴充規模</h2>
+    <div class="bar-row"><span class="bar-label">Skills 合計</span><div class="bar-track"><div class="bar-fill" style="--w:99%" data-w="99"></div></div><span class="bar-val num">219</span></div>
+    <div class="bar-row"><span class="bar-label">Connectors 合計</span><div class="bar-track"><div class="bar-fill teal" style="--w:100%" data-w="100"></div></div><span class="bar-val num">221</span></div>
+    <div class="bar-row"><span class="bar-label">排程 (crons)</span><div class="bar-track"><div class="bar-fill c2" style="--w:28%" data-w="28"></div></div><span class="bar-val num">約 61</span></div>
+    <div class="bar-row"><span class="bar-label">Goals 目錄</span><div class="bar-track"><div class="bar-fill c3" style="--w:21%" data-w="21"></div></div><span class="bar-val num">47</span></div>
+    <div class="bar-row"><span class="bar-label">正式 hooks</span><div class="bar-track"><div class="bar-fill amber" style="--w:2%" data-w="2"></div></div><span class="bar-val num">1</span></div>
+    <p class="small" style="margin-top:10px">Skills 細分：系統 <span class="mono">/opt/muse/skills</span> 57 個、<span class="mono">/opt/hatch/skills</span> 149 個、自訂 13 個。Connectors 細分：系統 208 個、自訂 13 個。這台機器沒有獨立的 Plugins 機制，擴充就是 Skills、Connectors、Hooks、Crons 四件套，細節見「AI Agent 架構」頁籤。</p>
+  </section>
+
+  <section class="block">
+    <h2>盤點結論</h2>
+    <ul>
+      <li>出口 IP 是 Cloudflare 輪替池，三個地理庫給出 New York、Denver、Seattle 三種答案，不要把任一城市當主機所在地，也不要用 IP 白名單鎖這台 VM。</li>
+      <li><span class="mono">curl</span> 打 OpenEnvCheck 只會拿到 SPA 的 HTML，IP 檢測在瀏覽器端執行；真正的數據要打它的 <span class="mono">/api/ip-intel</span> 與 <span class="mono">/api/headers</span>。</li>
+      <li>開發主力是 Python 3.12、Node 24、.NET 10/11、Swift 6.4.3 與 Rust；Go、Java、Docker 等不在 PATH 上，需要時要另行處理。</li>
+      <li><span class="mono">~/workspace</span> 32 GB 中光 angular-zhtw 就占 15 GB，磁碟管理先看大型專案。</li>
+      <li>全機只有一份 <span class="mono">~/AGENTS.md</span> 操作手冊，沒有 /etc 或 /opt 層級的全域版。</li>
+    </ul>
+  </section>
+</div>
+
+<!-- ============ 硬體與網路 ============ -->
+<div class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+  <section class="block">
+    <h2>處理器與虛擬化</h2>
+    <table>
+      <tr><th scope="row">虛擬化</th><td>KVM 全虛擬化</td></tr>
+      <tr><th scope="row">CPU 型號</th><td>AMD EPYC 9D25 126-Core</td></tr>
+      <tr><th scope="row">VM 可見拓撲</th><td class="num">4 vCPU · 1 socket · 4 cores · 1 thread/core</td></tr>
+      <tr><th scope="row">快取</th><td class="num">L1d 96 KiB · L1i 64 KiB · L2 2 MiB · L3 32 MiB</td></tr>
+      <tr><th scope="row">指令集</th><td>支援 AVX-512</td></tr>
+      <tr><th scope="row">Runtime 沙箱配額</th><td class="num">1.5 顆共享 CPU · 6 GiB (6144 MiB) 記憶體</td></tr>
+    </table>
+  </section>
+
+  <div class="grid2">
+    <section class="block" style="margin-top:0">
+      <h2>記憶體與 Swap</h2>
+      <table>
+        <tr><th scope="row">總量</th><td class="num">7.7 GiB</td></tr>
+        <tr><th scope="row">已用</th><td class="num">6.6 GiB</td></tr>
+        <tr><th scope="row">Available</th><td class="num">1.1 GiB</td></tr>
+        <tr><th scope="row">Buff/cache</th><td class="num">1.1 GiB</td></tr>
+        <tr><th scope="row">Swap</th><td class="num">1.0 GiB，已用 412 MiB</td></tr>
+        <tr><th scope="row">Load average</th><td class="num">2.11 / 1.35 / 1.18</td></tr>
+      </table>
+    </section>
+    <section class="block" style="margin-top:0">
+      <h2>磁碟配置</h2>
+      <table>
+        <tr><th scope="row">根目錄 <span class="mono">/</span></th><td>overlay 7.5 GB，系統層，不持久</td></tr>
+        <tr><th scope="row"><span class="mono">/home/hatch</span></th><td class="num">btrfs 150 GB，已用 25 GB，可用 126 GB，17%</td></tr>
+        <tr><th scope="row"><span class="mono">/tmp</span></th><td>tmpfs 512 MB，大型下載解壓的已知陷阱</td></tr>
+      </table>
+      <p class="small">VM 常被部署取代，持久化全靠 home。根目錄上的東西在重建後不保證還在。</p>
+    </section>
+  </div>
+
+  <section class="block">
+    <h2>curl 實測：為什麼拿不到 IP</h2>
+    <div class="term"><span class="c">$</span> curl -s "https://open-env-check.miniasp.com/?s=1"</div>
+    <p style="margin-top:12px">回來的是整頁 HTML（HTTP 200、<span class="mono">text/html</span>、Server: cloudflare、CF-Cache-Status: HIT），不是 IP JSON。原因是 OpenEnvCheck 是 SPA，<span class="mono">?s=1</span> 是前端參數，所有檢測都在瀏覽器 JavaScript 端執行，curl 沒有 JS 引擎，自然拿不到檢測結果。</p>
+    <p>改從它的 JS bundle 找出真正的 API 並實測，結果如下。</p>
+    <h3>GET /api/ip-intel</h3>
+    <table>
+      <tr><th scope="row">IP</th><td><span class="mono">2606:54c1:1:15c::28a:3b</span>（IPv6）</td></tr>
+      <tr><th scope="row">地理位置</th><td>US / New York City · America/New_York</td></tr>
+      <tr><th scope="row">ASN</th><td class="num">13335 Cloudflare · CIDR <span class="mono">2606:54c1:1::/48</span></td></tr>
+      <tr><th scope="row">屬性</th><td>isDatacenter true（Cloudflare）· Tor 否 · VPN/Proxy 否</td></tr>
+      <tr><th scope="row">Shodan</th><td>無開放埠、無漏洞</td></tr>
+      <tr><th scope="row">資料來源</th><td><span class="mono">cloudflare-cf / ripestat / shodan-internetdb / cloudflare-doh</span> · RDAP 403</td></tr>
+    </table>
+    <h3 style="margin-top:16px">GET /api/headers</h3>
+    <table>
+      <tr><th scope="row">User-Agent</th><td><span class="mono">curl/8.5.0</span></td></tr>
+      <tr><th scope="row">協定</th><td>HTTP/1.1 · TLSv1.3 · cipher <span class="mono">AEAD-AES256-GCM-SHA384</span></td></tr>
+      <tr><th scope="row">指紋</th><td>JA3 / JA4 皆為 null</td></tr>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>出口是輪替池，不是固定 IP</h2>
+    <table>
+      <tr><th>來源</th><th>結果</th></tr>
+      <tr><td><span class="mono">api.ipify.org</span></td><td>IPv4 <span class="mono">104.29.192.133</span>，隔一分鐘變 <span class="mono">104.29.196.209</span>；IPv6 <span class="mono">2606:54c1:1:15c::58d:16</span> 同樣輪替</td></tr>
+      <tr><td><span class="mono">ipinfo.io</span></td><td>Denver / Colorado · AS13335 Cloudflare</td></tr>
+      <tr><td>Cloudflare trace</td><td><span class="mono">colo=SEA · loc=US · TLSv1.3 · warp=off</span></td></tr>
+      <tr><td><span class="mono">ifconfig.me</span></td><td><span class="mono">via: 1.1 google</span>，證明流量經代理</td></tr>
+    </table>
+    <div class="callout">
+      <p style="margin:0">三個地理庫給出 New York、Denver、Seattle 三個城市，這是出口池與 anycast 的正常現象。結論是不要把任一結果當主機所在地，也不要用 IP 白名單鎖這台 VM。</p>
+    </div>
+    <h3>內部網路</h3>
+    <table>
+      <tr><th scope="row">host0</th><td><span class="mono">198.19.0.2/30</span> 與 <span class="mono">fd8b:4f84:7d32:99::2/64</span></td></tr>
+      <tr><th scope="row">DNS</th><td><span class="mono">198.19.0.1</span></td></tr>
+      <tr><th scope="row">域名解析</th><td>目標域名被解析成 <span class="mono">198.18.207.80</span>，屬 fake-IP 代理模式（198.18/15 保留段）</td></tr>
+      <tr><th scope="row">代理變數</th><td><span class="mono">HTTP_PROXY / HTTPS_PROXY / ALL_PROXY / NO_PROXY</span> 皆有設定</td></tr>
+    </table>
+  </section>
+</div>
+
+<!-- ============ 軟體清單 ============ -->
+<div class="panel" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+  <section class="block">
+    <h2>語言 runtime 與核心工具</h2>
+    <table>
+      <tr><th>工具</th><th>版本</th><th>備註</th></tr>
+      <tr><td>Python</td><td class="num">3.12.3</td><td>pip 24.0 · pip 套件 51 個 · 系統套件 dpkg 共 789 個</td></tr>
+      <tr><td>Node.js</td><td class="num">v24.22.1</td><td>npm / npx 10.9.4 · 全域 npm 套件為空</td></tr>
+      <tr><td>Bun</td><td class="num">1.4.4</td><td></td></tr>
+      <tr><td>gcc / g++</td><td class="num">13.3.0</td><td>GNU Make 4.3</td></tr>
+      <tr><td>git</td><td class="num">2.43.0</td><td>gh 2.102.0</td></tr>
+      <tr><td>curl / wget</td><td class="num">8.5.0 / 1.21.4</td><td>jq 1.7 · sqlite3 3.45.1</td></tr>
+      <tr><td>瀏覽器</td><td>Meta Chromium</td><td><span class="mono">/opt/meta-chromium</span>（含 chrome 執行檔），另有 cloud browser 雙環境</td></tr>
+      <tr><td>Connector CLI</td><td class="num">249 個程式</td><td><span class="mono">/opt/hatch/bin</span></td></tr>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>Python 重點套件</h2>
+    <table>
+      <tr><th>套件</th><th>版本</th><th>套件</th><th>版本</th></tr>
+      <tr><td>pandas</td><td class="num">2.1.4</td><td>numpy</td><td class="num">1.26.4</td></tr>
+      <tr><td>SciPy</td><td class="num">1.11.4</td><td>matplotlib</td><td class="num">3.6.3</td></tr>
+      <tr><td>plotly</td><td class="num">5.15.0</td><td>openpyxl</td><td class="num">3.1.2</td></tr>
+      <tr><td>python-docx</td><td class="num">1.1.0</td><td>nbformat</td><td class="num">5.9.1</td></tr>
+      <tr><td>PyYAML</td><td class="num">6.0.1</td><td>requests</td><td class="num">2.31.0</td></tr>
+      <tr><td>lxml</td><td class="num">5.2.1</td><td>pillow</td><td class="num">10.2.0</td></tr>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>裝在 home 的持久工具鏈</h2>
+    <p>以下工具鏈裝在 home 底下，VM 重建後保留，這是刻意的安排。</p>
+    <table>
+      <tr><th>工具鏈</th><th>版本與位置</th></tr>
+      <tr><td>.NET SDK</td><td class="num">10.0.404 與 11.0.100（依 Will 指示不裝 8）· <span class="mono">~/.dotnet</span> · DOTNET_ROOT 與 PATH 已寫入 <span class="mono">.bashrc</span> / <span class="mono">.profile</span></td></tr>
+      <tr><td>Swift</td><td class="num">6.4.3 · <span class="mono">~/toolchains/swift-6.4.3-RELEASE-ubuntu24.04</span>，symlink <span class="mono">~/swift</span></td></tr>
+      <tr><td>Rust</td><td>stable（rustup）· <span class="mono">~/.cargo/bin</span> 有 cargo / rustc / rustfmt / clippy / rust-analyzer，但非登入 shell 的 PATH 不一定有</td></tr>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>有與無對照</h2>
+    <p>以下工具在 PATH 上找不到，視為未安裝，不要假設它們可用。</p>
+    <table>
+      <tr><th>工具</th><th>狀態</th><th>工具</th><th>狀態</th></tr>
+      <tr><td>Python / Node / Bun</td><td class="yes">有</td><td>Go</td><td class="no">無</td></tr>
+      <tr><td>.NET / Swift / Rust</td><td class="yes">有（home）</td><td>Java</td><td class="no">無</td></tr>
+      <tr><td>git / gh / jq / sqlite3</td><td class="yes">有</td><td>Ruby / PHP</td><td class="no">無</td></tr>
+      <tr><td>gcc / g++ / Make</td><td class="yes">有</td><td>Docker / Podman</td><td class="no">無</td></tr>
+      <tr><td>Meta Chromium</td><td class="yes">有</td><td>kubectl / Helm / Terraform / Ansible</td><td class="no">無</td></tr>
+      <tr><td></td><td></td><td>Deno / pnpm / yarn</td><td class="no">無</td></tr>
+      <tr><td></td><td></td><td>uv</td><td class="no">無（只在 /opt 的工具目錄出現，不是使用者 PATH 工具）</td></tr>
+    </table>
+  </section>
+</div>
+
+<!-- ============ 資料夾結構 ============ -->
+<div class="panel" id="panel-4" role="tabpanel" aria-labelledby="tab-4" hidden>
+  <section class="block">
+    <h2>目錄樹</h2>
+    <pre class="tree">/home/hatch (~)
+├── workspace/          32 GB · 75 個頂層項目，工作主戰場
+│   ├── goals/          47 個目標目錄（本身 118 MB）
+│   ├── custom-skills/  13 個自訂 skills
+│   ├── custom-connectors/  13 個自訂 connectors
+│   ├── system/         system_prompt.md 主對話副本
+│   └── …各專案工作 repo（大宗）
+├── toolchains/         3.5 GB · Swift 等持久工具鏈
+├── agents/             2.0 GB
+├── .dotnet/            1.2 GB · .NET SDK 10 / 11
+├── .rustup/ .cargo/    617 MB / 302 MB · Rust
+├── memory/             15 MB · 每日日誌、people、groups
+├── hooks/              3.7 MB · definitions / scripts / state
+├── docs/               300 KB · 產品文件約 25 篇
+├── AGENTS.md  MEMORY.md  USER.md  TOOLS.md  SOUL.md …
+
+/opt（系統層，不持久）
+├── muse/skills/        系統 skills 57 個
+├── hatch/connectors/   系統 connectors 208 個
+├── hatch/bin/          connector CLI 249 個
+└── meta-chromium/      瀏覽器</pre>
+  </section>
+
+  <section class="block">
+    <h2>Home 用量分布</h2>
+    <div id="homeBars">
+      <div class="bar-row"><span class="bar-label mono">workspace</span><div class="bar-track"><div class="bar-fill" style="--w:100%" data-w="100"></div></div><span class="bar-val num">32 GB</span></div>
+      <div class="bar-row"><span class="bar-label mono">toolchains</span><div class="bar-track"><div class="bar-fill c2" style="--w:11%" data-w="11"></div></div><span class="bar-val num">3.5 GB</span></div>
+      <div class="bar-row"><span class="bar-label mono">agents</span><div class="bar-track"><div class="bar-fill c2" style="--w:6%" data-w="6"></div></div><span class="bar-val num">2.0 GB</span></div>
+      <div class="bar-row"><span class="bar-label mono">.cache</span><div class="bar-track"><div class="bar-fill c2" style="--w:6%" data-w="6"></div></div><span class="bar-val num">1.9 GB</span></div>
+      <div class="bar-row"><span class="bar-label mono">.dotnet</span><div class="bar-track"><div class="bar-fill c2" style="--w:4%" data-w="4"></div></div><span class="bar-val num">1.2 GB</span></div>
+      <div class="bar-row"><span class="bar-label mono">.rustup</span><div class="bar-track"><div class="bar-fill c3" style="--w:2%" data-w="2"></div></div><span class="bar-val num">617 MB</span></div>
+      <div class="bar-row"><span class="bar-label mono">.cargo</span><div class="bar-track"><div class="bar-fill c3" style="--w:1%" data-w="1"></div></div><span class="bar-val num">302 MB</span></div>
+      <div class="bar-row"><span class="bar-label mono">.nuget / .npm / .local</span><div class="bar-track"><div class="bar-fill c3" style="--w:1.5%" data-w="1.5"></div></div><span class="bar-val num">178 / 149 / 135 MB</span></div>
+      <div class="bar-row"><span class="bar-label mono">assets / memory / hooks</span><div class="bar-track"><div class="bar-fill c3" style="--w:0.5%" data-w="0.5"></div></div><span class="bar-val num">48 MB / 15 MB / 3.7 MB</span></div>
+      <div class="bar-row"><span class="bar-label mono">docs / dreams</span><div class="bar-track"><div class="bar-fill c3" style="--w:0.2%" data-w="0.2"></div></div><span class="bar-val num">300 KB / 276 KB</span></div>
+    </div>
+    <p class="small" style="margin-top:10px">workspace 本身只有 118 MB 的 goals 目錄，32 GB 幾乎全是各專案的工作 repo。</p>
+  </section>
+
+  <section class="block">
+    <h2>Workspace 大型專案</h2>
+    <div class="toggle" role="group" aria-label="排序方式">
+      <button type="button" id="sortSize" aria-pressed="true">依大小排序</button>
+      <button type="button" id="sortName" aria-pressed="false">依名稱排序</button>
+    </div>
+    <div id="projBars"></div>
+    <p class="small" style="margin-top:10px">前 14 大專案合計約 31 GB。angular-zhtw 一個專案就占 workspace 的近一半。</p>
+  </section>
+
+  <section class="block">
+    <h2>其他重要路徑</h2>
+    <table>
+      <tr><th scope="row"><span class="mono">~/docs</span></th><td>產品文件約 25 篇</td></tr>
+      <tr><th scope="row"><span class="mono">~/workspace/system/system_prompt.md</span></th><td>主對話 system prompt 副本</td></tr>
+      <tr><th scope="row"><span class="mono">/opt/muse/skills</span></th><td>系統 skills</td></tr>
+      <tr><th scope="row"><span class="mono">/opt/hatch/connectors · /opt/hatch/bin</span></th><td>系統 connectors 與其 CLI</td></tr>
+      <tr><th scope="row"><span class="mono">/opt/meta-chromium</span></th><td>瀏覽器執行檔</td></tr>
+    </table>
+  </section>
+</div>
+
+<!-- ============ AI Agent 架構 ============ -->
+<div class="panel" id="panel-5" role="tabpanel" aria-labelledby="tab-5" hidden>
+  <section class="block">
+    <h2>架構圖</h2>
+    <div class="arch" role="img" aria-label="架構圖：使用者經 Muse runtime 呼叫 Skills、Connectors、Hooks、Crons，結果寫入 Memory、Goals 與 Workspace">
+      <div class="arch-box"><b>Will（使用者）</b><span>對話、Telegram 指令中心、排程觸發</span></div>
+      <div class="arch-arrow"></div>
+      <div class="arch-box"><b>Muse runtime</b><span>Muse Spark 1.3 · 沙箱 1.5 CPU / 6 GiB · 可 spawn subagents（深度上限 2）與 coordinator</span></div>
+      <div class="arch-arrow"></div>
+      <div class="arch-row">
+        <div class="arch-box"><b>Skills</b><span>219 個<br>57 系統 + 149 附帶 + 13 自訂</span></div>
+        <div class="arch-box"><b>Connectors</b><span>221 個<br>208 系統 + 13 自訂 · CLI 249 個</span></div>
+        <div class="arch-box"><b>Hooks</b><span>1 個正式 hook<br>telegram-command-center</span></div>
+        <div class="arch-box"><b>Crons</b><span>約 61 個排程<br>使用者約 35 + 系統 26</span></div>
+      </div>
+      <div class="arch-arrow"></div>
+      <div class="arch-row three">
+        <div class="arch-box"><b>Memory</b><span>MEMORY.md + 每日日誌 + people / groups</span></div>
+        <div class="arch-box"><b>Goals</b><span>47 個目錄 · 個人 2 + 助理追蹤 32</span></div>
+        <div class="arch-box"><b>Workspace</b><span>32 GB · 專案 repo 與產出</span></div>
+      </div>
+    </div>
+    <div class="callout blue">
+      <p style="margin:0">Plugins 的結論先講清楚：全機找不到傳統 plugin 目錄或 plugin manifest，沒有獨立的 Plugins 機制。擴充就是上面這四件套，Chromium 與 <span class="mono">/opt/muse/assets</span> 都不是 plugins。</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>身分與人格檔</h2>
+    <table>
+      <tr><th scope="row">Agent 身分</th><td>Muse · 模型 Muse Spark 1.3（Meta Muse 模型家族）</td></tr>
+      <tr><th scope="row"><span class="mono">IDENTITY.md</span></th><td>name=Muse；character / vibe / emoji 欄位仍是未填的模板</td></tr>
+      <tr><th scope="row"><span class="mono">SOUL.md</span></th><td>12 行。核心是 genuinely helpful, not performatively helpful、要有意見、做不到先自己想辦法、是使用者生活中的 guest</td></tr>
+      <tr><th scope="row"><span class="mono">USER.md</span></th><td>Will，內容精簡</td></tr>
+      <tr><th scope="row"><span class="mono">MEMORY.md</span></th><td class="num">41,738 bytes，策展長期記憶</td></tr>
+      <tr><th scope="row">其他</th><td><span class="mono">TOOLS.md</span>（工具鏈與 /tmp 陷阱）、<span class="mono">PROACTIVE_PREFERENCES.md</span>、<span class="mono">HEARTBEAT.md</span></td></tr>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>全域 AGENTS.md</h2>
+    <p>全機搜尋只找到一份，就是 <span class="mono">~/AGENTS.md</span>（21,499 bytes、98 行），沒有 /etc 或 /opt 層級的全域版。它是一本操作手冊，收錄歷次事故換來的教訓，包括：</p>
+    <ul>
+      <li>Windows zip 解壓路徑陷阱（2026-11-19 事故）與 Labnana 簽到核對</li>
+      <li>台北市議會網站連線限制</li>
+      <li>HowToLiveBetter 重產 commit 基底陷阱</li>
+      <li>Facebook Lexical 編輯器限制、FB 垃圾佇列載入限制</li>
+      <li>GAIPro 工作階段穩定性與排程誤刪教訓</li>
+      <li>Angular deploy workflow 收集步驟教訓</li>
+      <li>aistudio 抽取限制</li>
+      <li>工具輸出 <span class="mono">&lt;redacted&gt;</span> 陷阱</li>
+      <li>aio 錨點重對映與英文錨點保留、aio 挖段縮排陷阱</li>
+      <li>腳本改 YAML 換行陷阱</li>
+    </ul>
+  </section>
+
+  <div class="grid2">
+    <section class="block" style="margin-top:0">
+      <h2>Skills</h2>
+      <p>系統 <span class="mono">/opt/muse/skills</span> 57 個，例如 documents、email-management、flight-booking、hotel-booking、shopping、groceries、scheduling、social-publishing、file-hosting、financial-planning、fitness-tracking、image-search、place-discovery、trip-planning、transcribe-recordings、spoken-audio、custom-connector-setup、forget、goals、muse-feedback。另 <span class="mono">/opt/hatch/skills</span> 有 149 個項目，多為 connector 附帶 skills。</p>
+      <h3>自訂 skills（13 個）</h3>
+      <p class="mono" style="max-width:none">browser_identity_guard · connector_credential_placement · html-report · ollama_cloud_responses · recovered-skill-notes · recurring_schedule_pending_state · repo_zhtw_mirror_sync · scheduled_workflow_migration · static_site_mirror_translate_qa · upstream_rebuild_preservation · windows_zip_backup_extraction · youtube-comment-replies · zhtw_translation_quality</p>
+      <p class="small">其中 html-report 規定只在被 /html-report 明確點名時才跑完整流程。</p>
+    </section>
+    <section class="block" style="margin-top:0">
+      <h2>Connectors</h2>
+      <p>系統 <span class="mono">/opt/hatch/connectors</span> 208 個。自訂 <span class="mono">~/workspace/custom-connectors</span> 13 個：</p>
+      <p class="mono" style="max-width:none">custom.azure-arm-token · custom.azure-devops · custom.azure-service-principal · custom.cloudflare · custom.discord-webhook-copilot-sdk · custom.discord-webhook-spec-kit · custom.elevenlabs · custom.github · custom.google-gemini · custom.npm · custom.ollama · custom.telegram-bot · custom.youtube</p>
+      <h3>已連接並驗證過</h3>
+      <p>Gmail、Google Sheets、Outlook Mail、Facebook、Telegram Bot，以及 GitHub（gh 的 PAT 與 custom.github 的 classic PAT 分工）。</p>
+    </section>
+  </div>
+
+  <section class="block">
+    <h2>Hooks 與排程</h2>
+    <h3>Hook：telegram-command-center</h3>
+    <p>全機只有 1 個正式 hook。定義在 <span class="mono">~/hooks/definitions/telegram-command-center.json</span>，腳本 <span class="mono">~/hooks/scripts/telegram_command_center.sh</span>，每 30 秒輪詢 Telegram getUpdates，只認「指令中心」Topic（thread 14）與 Will 本人，命中就把命令喚醒成 worker 並回覆同一 Topic。另有 <span class="mono">telegram_probe.sh</span> 探針與 logs / state / archive。</p>
+    <h3>排程組成（cron.list 實測約 61 個）</h3>
+    <table>
+      <tr><th>類別</th><th>數量與內容</th></tr>
+      <tr><td>使用者排程</td><td>約 35 個，啟用約 32、停用 3（fb-muse-bot-post-hourly-replies、genai-academy-upload-reminder、labnana-daily-checkin）</td></tr>
+      <tr><td>繁中文件每日同步</td><td>約 10 個：AI Studio、angular.dev、answer-me、CLIProxyAPI、gemma-docs、google-colab-cli、HowToLiveBetter 同步與 issues、litellm、spec-kit、Antigravity（每 72 小時）</td></tr>
+      <tr><td>Facebook 社團審查</td><td>4 個：spam 每小時、pending 每日、discussion 每日、gaipro 每小時</td></tr>
+      <tr><td>信件</td><td>2 個：Gmail 早報 08:38、doggy.huang 盤點 07:00</td></tr>
+      <tr><td>其他使用者排程</td><td>Microsoft Rewards、holidaybook PR、GitHubClaw releases 每小時 2 個、Telegram 時報每 4 小時、Gemini 補推 runonce 2 個、miniasp 網域與 Mistral 到期提醒 runonce 4 個</td></tr>
+      <tr><td>系統排程</td><td>26 個：deterministic-doctor 每小時、feed-pulse 00 至 23 共 24 個、profile-image 每 168 小時</td></tr>
+      <tr><td>Heartbeat</td><td>每 30 分鐘 1 個</td></tr>
+    </table>
+    <p class="small">命名規則：排程標題一律以「排程：」開頭。</p>
+  </section>
+
+  <div class="grid2">
+    <section class="block" style="margin-top:0">
+      <h2>記憶架構</h2>
+      <ul>
+        <li><span class="mono">MEMORY.md</span> 策展長期記憶</li>
+        <li><span class="mono">~/memory/YYYY-MM-DD.md</span> 每日日誌，2026-10-08 至 11-30 約 41 份</li>
+        <li><span class="mono">memory/people</span> 93 個檔案（人物索引）</li>
+        <li><span class="mono">memory/groups</span> 4 個社群檔案：Generative AI 技術交流中心、gaipro、Will 保哥的 TG 頻道、Angular Taiwan</li>
+        <li><span class="mono">dreams/alignment</span> 對齊合成，夜間產生</li>
+        <li><span class="mono">memory/bank</span> 與 <span class="mono">memory/index</span> 由 runtime 管理，只能讀不能直接改</li>
+      </ul>
+      <h3>Goals</h3>
+      <p><span class="mono">workspace/goals</span> 47 個目錄：個人目標 2 個（answer-me-with-html zh-tw、google-colab-cli zh-tw），助理追蹤目標 32 個（畫面只列 15）。</p>
+    </section>
+    <section class="block" style="margin-top:0">
+      <h2>安全與權限</h2>
+      <ul>
+        <li>Secure Vault 存 facebook.com 登入，憑證不進 chat、memory 或一般檔案</li>
+        <li><span class="mono">.ssh</span> 有預設 Ed25519 金鑰</li>
+        <li>對外操作（寄信、發文、購買、刪除）要使用者核准，approval card 是 runtime safeguard</li>
+        <li>Egress 出口要逐一核准網域</li>
+        <li>瀏覽器有 cloud 雙環境與裝置瀏覽器，cloud 對 miniasp.com 歷史 2 次嘗試 2 次成功</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <p>量測時間：2026-12-01 05:05 至 05:12（Asia/Taipei）。量測方法：實際執行 exec 命令、cron.list 與檔案系統掃描（du、dpkg、PATH 探測、API 實測）。規格會隨 VM 部署版本變動，本報告是 2026-12-01 的快照。</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var panels = tabs.map(function(t){ return document.getElementById(t.getAttribute('aria-controls')); });
+  function activate(i, focus){
+    tabs.forEach(function(t,j){ t.setAttribute('aria-selected', j===i ? 'true' : 'false'); });
+    panels.forEach(function(p,j){ p.classList.toggle('active', j===i); p.hidden = j!==i; });
+    animateBars(panels[i]);
+    if(focus) tabs[i].focus();
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click', function(){ activate(i,false); });
+    t.addEventListener('keydown', function(e){
+      if(e.key==='ArrowRight'){ e.preventDefault(); activate((i+1)%tabs.length, true); }
+      if(e.key==='ArrowLeft'){ e.preventDefault(); activate((i-1+tabs.length)%tabs.length, true); }
+    });
+  });
+  function animateBars(scope){
+    if(!scope) return;
+    var fills = scope.querySelectorAll('.bar-fill');
+    fills.forEach(function(f){
+      var w = f.getAttribute('data-w') || '0';
+      f.style.width = '0%';
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.width = w + '%'; }); });
+    });
+  }
+  animateBars(panels[0]);
+
+  var projects = [
+    {n:'angular-zhtw', v:15, d:'15 GB'},
+    {n:'litellm-docs-work', v:4.2, d:'4.2 GB'},
+    {n:'opencc-family', v:2.1, d:'2.1 GB'},
+    {n:'ask-bridge-work', v:1.7, d:'1.7 GB'},
+    {n:'azure-backup-duotifyblogs', v:1.6, d:'1.6 GB'},
+    {n:'antigravity-zhtw', v:1.2, d:'1.2 GB'},
+    {n:'buildhybridai', v:0.995, d:'995 MB'},
+    {n:'aistudio-zhtw', v:0.547, d:'547 MB'},
+    {n:'stroke-voice-sample', v:0.506, d:'506 MB'},
+    {n:'open-env-check-work', v:0.497, d:'497 MB'},
+    {n:'grok-bot-learn-work', v:0.388, d:'388 MB'},
+    {n:'answer-me-with-html-work', v:0.364, d:'364 MB'},
+    {n:'howtolivebetter-work', v:0.316, d:'316 MB'},
+    {n:'gemma-docs', v:0.289, d:'289 MB'}
+  ];
+  var host = document.getElementById('projBars');
+  function renderProjects(list){
+    host.innerHTML = '';
+    list.forEach(function(p, idx){
+      var row = document.createElement('div'); row.className = 'bar-row';
+      var lab = document.createElement('span'); lab.className = 'bar-label mono'; lab.textContent = p.n; lab.title = p.n;
+      var track = document.createElement('div'); track.className = 'bar-track';
+      var fill = document.createElement('div'); fill.className = 'bar-fill' + (idx>0 ? ' c2' : '');
+      var pct = Math.max(1.5, p.v/15*100);
+      fill.style.setProperty('--w', pct + '%'); fill.setAttribute('data-w', pct);
+      track.appendChild(fill);
+      var val = document.createElement('span'); val.className = 'bar-val num'; val.textContent = p.d;
+      row.appendChild(lab); row.appendChild(track); row.appendChild(val);
+      host.appendChild(row);
+    });
+  }
+  renderProjects(projects);
+  var bSize = document.getElementById('sortSize'), bName = document.getElementById('sortName');
+  bSize.addEventListener('click', function(){
+    bSize.setAttribute('aria-pressed','true'); bName.setAttribute('aria-pressed','false');
+    renderProjects(projects.slice().sort(function(a,b){return b.v-a.v;}));
+    animateBars(document.getElementById('panel-4'));
+  });
+  bName.addEventListener('click', function(){
+    bName.setAttribute('aria-pressed','true'); bSize.setAttribute('aria-pressed','false');
+    renderProjects(projects.slice().sort(function(a,b){return a.n.localeCompare(b.n);}));
+    animateBars(document.getElementById('panel-4'));
+  });
+})();
+</script>
+</body>
+</html>
