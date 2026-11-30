@@ -85,6 +85,14 @@ pre.tree{background:#13222e;color:#d7e6f0;padding:16px;overflow-x:auto;font-fami
 .arch-row .arch-box{max-width:none}
 .yes{color:var(--teal);font-weight:700}.no{color:var(--red);font-weight:700}
 footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--s);color:var(--muted)}
+.segmented{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);background:var(--surface);padding:3px;gap:2px;margin:4px 0 6px}
+.segmented button{min-height:40px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--s);font-weight:500;padding:6px 16px;cursor:pointer;border-radius:2px;transition:background-color .18s ease-out,color .18s ease-out}
+.segmented button:hover{color:var(--ink)}
+.segmented button[aria-pressed="true"]{background:var(--primary);color:#fff;font-weight:700}
+table.skills td:first-child{font-weight:400}
+table.skills td .skill-zh{font-weight:700;color:var(--ink)}
+.skill-names{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--s);line-height:2;word-break:break-word;max-width:none}
+.skill-names span{white-space:nowrap}
 .toggle{display:flex;gap:4px;margin-bottom:8px}
 .toggle button{min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:var(--s);padding:6px 14px;cursor:pointer;transition:background-color .18s ease-out,color .18s ease-out}
 .toggle button[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary)}
@@ -129,6 +137,7 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
     <button class="tab" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false">軟體清單</button>
     <button class="tab" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false">資料夾結構</button>
     <button class="tab" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false">AI Agent 架構</button>
+    <button class="tab" role="tab" id="tab-6" aria-controls="panel-6" aria-selected="false">Skills 盤點</button>
   </div>
 </nav>
 
@@ -359,6 +368,22 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
   </section>
 
   <section class="block">
+    <h2>根目錄 *.md 檔案</h2>
+    <p>家目錄根目錄（<span class="mono">/home/hatch/</span>）底下共有 8 個 Markdown 檔案，是 Muse 每次啟動與日常運作都會讀到的核心設定與記憶，逐檔說明如下。</p>
+    <table>
+      <tr><th>檔名</th><th>大小</th><th>行數</th><th>說明</th></tr>
+      <tr><td><span class="mono">AGENTS.md</span></td><td class="num">21,499 bytes</td><td class="num">98 行</td><td>Muse 的操作手冊：不是使用者資料，而是工作中累積的實作教訓與慣例，例如 Windows zip 解壓路徑陷阱、Facebook 社團審查的載入限制、Angular 部署收集路徑、aio 錨點重對映等事故對策，全機只有這一份全域 AGENTS.md。</td></tr>
+      <tr><td><span class="mono">MEMORY.md</span></td><td class="num">41,738 bytes</td><td class="num">64 行</td><td>策展過的長期記憶：使用者的 durable 事實、偏好與承諾（專案現況、排程規則、裁決紀錄），是每次對話都會注入的上下文，內容最厚重。</td></tr>
+      <tr><td><span class="mono">SOUL.md</span></td><td class="num">795 bytes</td><td class="num">12 行</td><td>Muse 的人格與語氣定義：要真誠有用而非表演式熱心、可以有意見、先想辦法再開口問、是使用者生活中的客人。</td></tr>
+      <tr><td><span class="mono">IDENTITY.md</span></td><td class="num">253 bytes</td><td class="num">8 行</td><td>Muse 的身分檔：名字是 Muse，character、vibe、簽名 emoji 三欄目前仍是未填的模板。</td></tr>
+      <tr><td><span class="mono">USER.md</span></td><td class="num">335 bytes</td><td class="num">11 行</td><td>使用者基本資料檔：名字是 Will，其餘欄位（稱呼、時區、備註）目前幾乎空白，實際認識多半沉澱在 MEMORY.md。</td></tr>
+      <tr><td><span class="mono">TOOLS.md</span></td><td class="num">902 bytes</td><td class="num">12 行</td><td>本機工具鏈筆記：.NET SDK 10/11 與 Swift 6.4.3 裝在 home 的路徑與 PATH 設定，以及 /tmp 只有 512 MB、大型安裝要先改 TMPDIR 的地雷提醒。</td></tr>
+      <tr><td><span class="mono">PROACTIVE_PREFERENCES.md</span></td><td class="num">728 bytes</td><td class="num">17 行</td><td>主動訊息偏好：想被主動告知什麼、永遠不要提什麼（目前記著不要再提 Cola 免費優惠）、可打擾時段 09:00–21:30 與格式偏好，Muse 組主動訊息前會先讀完這份。</td></tr>
+      <tr><td><span class="mono">HEARTBEAT.md</span></td><td class="num">113 bytes</td><td class="num">3 行</td><td>Heartbeat worker 的週期檢查清單定義檔，一行一項、下一個 tick 就會拾取執行，目前內容仍接近空白模板。</td></tr>
+    </table>
+  </section>
+
+  <section class="block">
     <h2>Home 用量分布</h2>
     <div id="homeBars">
       <div class="bar-row"><span class="bar-label mono">workspace</span><div class="bar-track"><div class="bar-fill" style="--w:100%" data-w="100"></div></div><span class="bar-val num">32 GB</span></div>
@@ -515,6 +540,138 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
   </div>
 </div>
 
+<!-- ============ Skills 盤點 ============ -->
+<div class="panel" id="panel-6" role="tabpanel" aria-labelledby="tab-6" hidden>
+  <section class="block">
+    <h2>Skills 總覽</h2>
+    <p>Skill 是給 Agent 的可重用行為劇本（playbook）：當任務符合某個 Skill 的適用情境時，Agent 會先讀它的 <span class="mono">SKILL.md</span>，再照著劇本做事。它不是程式插件，不會自己執行程式碼，作用是把「這類任務該怎麼做、有哪些地雷」沉澱成固定流程。</p>
+    <p>這台 VM 的 Skills 來自三個目錄，合計 <b class="num">194</b> 個目錄條目：</p>
+    <div class="bar-row"><span class="bar-label">系統 Skills</span><div class="bar-track"><div class="bar-fill" style="--w:46%" data-w="46"></div></div><span class="bar-val num">57 個</span></div>
+    <div class="bar-row"><span class="bar-label">自訂 Skills</span><div class="bar-track"><div class="bar-fill teal" style="--w:10.5%" data-w="10.5"></div></div><span class="bar-val num">13 個</span></div>
+    <div class="bar-row"><span class="bar-label">平台附帶 Skills</span><div class="bar-track"><div class="bar-fill c2" style="--w:100%" data-w="100"></div></div><span class="bar-val num">124 個</span></div>
+    <table style="margin-top:14px">
+      <tr><th>來源</th><th>路徑</th><th>數量</th><th>性質</th></tr>
+      <tr><td>系統 Skills</td><td><span class="mono">/opt/muse/skills</span></td><td class="num">57</td><td>Muse 內建的通用任務劇本，每個都有獨立的 SKILL.md。</td></tr>
+      <tr><td>自訂 Skills</td><td><span class="mono">~/workspace/custom-skills</span></td><td class="num">13</td><td>Will 的工作沉澱，多半來自實際事故教訓與反覆執行的繁中工作流。</td></tr>
+      <tr><td>平台附帶 Skills</td><td><span class="mono">/opt/hatch/skills</span></td><td class="num">124</td><td>多數是各 connector 的附帶技能包，約 100 個沒有獨立 SKILL.md；與系統 57 有部分重複收錄，例如 documents、shopping、goals。</td></tr>
+    </table>
+    <h3 style="margin-top:16px">依來源篩選</h3>
+    <div class="segmented" role="group" aria-label="依來源篩選 Skills">
+      <button type="button" class="skill-filter" data-filter="all" aria-pressed="true">全部</button>
+      <button type="button" class="skill-filter" data-filter="system" aria-pressed="false">系統</button>
+      <button type="button" class="skill-filter" data-filter="custom" aria-pressed="false">自訂</button>
+      <button type="button" class="skill-filter" data-filter="platform" aria-pressed="false">平台</button>
+    </div>
+    <p class="small" style="margin:0">切換後只顯示該來源的區塊；總覽與數量圖固定顯示。</p>
+  </section>
+
+  <section class="block skill-group" data-source="custom">
+    <h2>自訂 Skills（13）</h2>
+    <p>位在 <span class="mono">~/workspace/custom-skills</span>，是 Will 長期工作累積下來的劇本，內容最貼近這台 VM 的實際任務。</p>
+    <table class="skills">
+      <tr><th>技能名稱</th><th>中文名稱</th><th>說明</th></tr>
+      <tr><td><span class="mono">browser_identity_guard</span></td><td>瀏覽器身分守衛</td><td>任何會改變狀態的瀏覽器操作前，先核對目前登入帳號、頁面與頻道身分，不符就切換或停下，是從實際誤操作教訓沉澱的技能。</td></tr>
+      <tr><td><span class="mono">connector_credential_placement</span></td><td>連接器憑證位置</td><td>在承諾 OAuth 或 API 憑證的放置方式前，先讀供應商文件確認密鑰實際走的通道，避免放錯位置。</td></tr>
+      <tr><td><span class="mono">html-report</span></td><td>HTML 報告</td><td>產生單檔、零外部依賴、可離線瀏覽的繁中 HTML 分析報告，含設計 token（主色 #1f5f8b）、表格配方與實測驗證腳本；僅在被 /html-report 明確點名時才跑完整流程，不會因提到 HTML 報告就自動觸發。</td></tr>
+      <tr><td><span class="mono">ollama_cloud_responses</span></td><td>Ollama Cloud 呼叫</td><td>透過 OpenAI Responses API 呼叫 Ollama Cloud 模型，使用驗證過的 helper、最新模型清單與已知失敗模式的處理方式。</td></tr>
+      <tr><td><span class="mono">recovered-skill-notes</span></td><td>復原的技能筆記</td><td>保存早期本地學習筆記的檔案集，部分指示尚未驗證，引用時要謹慎。</td></tr>
+      <tr><td><span class="mono">recurring_schedule_pending_state</span></td><td>排程待決狀態保存</td><td>把「等使用者裁決」的事項在被標記的同一輪寫進排程定義本身，避免下一輪排程 worker 重新判斷又逕行動手，出自社團誤刪的實際教訓。</td></tr>
+      <tr><td><span class="mono">repo_zhtw_mirror_sync</span></td><td>簡中 Repo 繁中鏡像同步</td><td>把簡體中文 GitHub repo 做成台灣繁中鏡像：opencc-cli tw2 轉換、逐頁詞彙 QA、圖片文字轉換，並設每日 workflow 自動同步上游與重新轉換。Will 多個繁中站都用這套。</td></tr>
+      <tr><td><span class="mono">scheduled_workflow_migration</span></td><td>排程工作流遷移</td><td>遷移既有排程或工作流前，先盤點它產出的每一樣東西（檔案、訊息、通知、寫回），再整體搬移，避免漏接。</td></tr>
+      <tr><td><span class="mono">static_site_mirror_translate_qa</span></td><td>鏡像翻譯站 QA</td><td>靜態鏡像翻譯站的部署前與部署後檢查清單，涵蓋資產完整性、路徑 rewrite、錨點、widget、字體排版與線上成品驗證。</td></tr>
+      <tr><td><span class="mono">upstream_rebuild_preservation</span></td><td>上游重建保留</td><td>從上游重建鏡像或翻譯分支時，先列出上游沒有的本地客製並逐項保留，避免重建默默吃掉既有修改。</td></tr>
+      <tr><td><span class="mono">windows_zip_backup_extraction</span></td><td>Windows Zip 安全解壓</td><td>解 Windows 打包的 zip 前，先把反斜線路徑正規化並做路徑檢查，避免 Linux 上目錄結構全滅，出自 2026-11-19 的實際事故。</td></tr>
+      <tr><td><span class="mono">youtube-comment-replies</span></td><td>YouTube 留言批次回覆</td><td>批次回覆自己影片的留言：先全部抓取、分組、草擬，經核准後再逐批送出。</td></tr>
+      <tr><td><span class="mono">zhtw_translation_quality</span></td><td>繁中翻譯品質</td><td>以信、達、雅為標準的台灣繁中翻譯流程，含專案術語表、依上下文選詞與全語料驗證掃描。</td></tr>
+    </table>
+  </section>
+  <section class="block skill-group" data-source="system">
+    <h2>系統 Skills（57）</h2>
+    <p>位在 <span class="mono">/opt/muse/skills</span>，是 Muse 內建的通用任務劇本，每個都有獨立的 SKILL.md。名稱保留英文原名，說明為繁體中文一句話。</p>
+    <table class="skills">
+      <tr><th>技能名稱</th><th>說明</th></tr>
+      <tr><td><span class="mono">advertising-campaigns</span></td><td>廣告活動規劃與分析，先釐清商家、廣告標的與要的成果（銷售、名單、預約、訊息）。</td></tr>
+      <tr><td><span class="mono">business-finance</span></td><td>企業財務，處理公司帳務、幣別、會計期間與現金／權責基礎的判讀。</td></tr>
+      <tr><td><span class="mono">custom-connector-setup</span></td><td>自訂連接器建置，把 Muse 未內建的服務透過其 API 或 MCP 接上，憑證走安全連線流程，並寫成 connector 文件與可重用技能。</td></tr>
+      <tr><td><span class="mono">customer-outreach</span></td><td>客戶外展溝通，依 CRM 分群與目標撰寫並送出客戶訊息。</td></tr>
+      <tr><td><span class="mono">device-data</span></td><td>裝置資料，讀取 Muse 本地快取的聯絡人與行事曆，也能只刪本地副本而不動裝置本身。</td></tr>
+      <tr><td><span class="mono">documents</span></td><td>文件處理，讀寫與修訂文件、PDF、試算表與簡報，結論附來源依據並保留可編輯的來源檔。</td></tr>
+      <tr><td><span class="mono">email-management</span></td><td>電子郵件管理，找信、分流、草擬與寄信，守住正確信箱、討論串與收件人，寄出前經核准。</td></tr>
+      <tr><td><span class="mono">event-tickets</span></td><td>活動票券，先定場次與張數，再比較一手與轉售的到手總價，在活動規則內買票、轉讓或轉售。</td></tr>
+      <tr><td><span class="mono">file-hosting</span></td><td>檔案托管，把檔案放到對的人能開啟的地方並回傳安全連結，可含或不含儲存帳號。</td></tr>
+      <tr><td><span class="mono">financial-planning</span></td><td>財務規劃，用對齊過的收支、餘額與到期日做預算、購買可行性評估與還債計畫。</td></tr>
+      <tr><td><span class="mono">fitness-tracking</span></td><td>健身追蹤，跨裝置與 App 檢視活動、睡眠、恢復與身體量測，並對照使用者的目標。</td></tr>
+      <tr><td><span class="mono">flight-booking</span></td><td>機票訂購，先搜已連接的航班庫存，涵蓋不足或使用者要求時改用 Google Flights，以驗證過的總價與時間訂票。</td></tr>
+      <tr><td><span class="mono">flight-tracking</span></td><td>航班追蹤，查即時狀態，並監控已訂行程的改時、登機門、取消與票價變化。</td></tr>
+      <tr><td><span class="mono">forget</span></td><td>遺忘機制，依使用者明確要求，把指定資訊從記憶、其副本與會把它帶回來的工作中移除。</td></tr>
+      <tr><td><span class="mono">form-design</span></td><td>表單設計，決定要問什麼、怎麼問、以及怎麼讀回收的答案。</td></tr>
+      <tr><td><span class="mono">generate_podcast</span></td><td>Podcast 製作，研究、寫稿並用一個或多個聲音製作節目、簡報或朗讀摘要，再交付、發佈或排程。</td></tr>
+      <tr><td><span class="mono">goals</span></td><td>目標管理指引，協助使用者建立目標並實際推進。</td></tr>
+      <tr><td><span class="mono">groceries</span></td><td>食品雜貨與外送，從使用者選的超市或 App（Instacart、Walmart 等）買菜到府或自取，也含 Uber Eats、DoorDash 等外送餐點與熟食。</td></tr>
+      <tr><td><span class="mono">health-review</span></td><td>健康回顧，把健康紀錄與近期變化整理成清楚摘要與看診時可問的問題。</td></tr>
+      <tr><td><span class="mono">home-control</span></td><td>智慧家庭，控制家用裝置與情境、查攝影機事件紀錄，並確認每個變更真的切換到要求狀態。</td></tr>
+      <tr><td><span class="mono">home-search</span></td><td>找房，依區域、預算、房型需求與時程開始搜尋房源。</td></tr>
+      <tr><td><span class="mono">hotel-booking</span></td><td>住宿訂購，跨訂房平台與民宿比較全程總價、地點、房型與條款後訂房。</td></tr>
+      <tr><td><span class="mono">image-search</span></td><td>圖片搜尋，以文字查詢找公開圖片的 URL 與來源頁，供 Feed、報告與視覺參考使用，不辨識使用者提供的圖片或人物。</td></tr>
+      <tr><td><span class="mono">knowledge-organization</span></td><td>知識整理，在 Notion、Evernote、Google Docs 與 Drive 中找、新增與整理筆記文件，沿用使用者既有結構。</td></tr>
+      <tr><td><span class="mono">live-page-checks</span></td><td>即時頁面查價，先讀近期商品頁副本查價格、庫存與供應，被擋或不足才開即時瀏覽器，也用於補貨與降價監看的設定與執行。</td></tr>
+      <tr><td><span class="mono">marketplaces</span></td><td>二手市集，在 eBay、Facebook Marketplace、Craigslist 買賣或估價，含合理價格、安全面交與受保護付款。</td></tr>
+      <tr><td><span class="mono">media-library</span></td><td>媒體庫，搜尋與檢視使用者的相簿，含已連接裝置的相簿。</td></tr>
+      <tr><td><span class="mono">meeting-follow-up</span></td><td>會議後續，把會議筆記、逐字稿或錄音整理成決議、負責人行動項與回顧信或任務。</td></tr>
+      <tr><td><span class="mono">messaging</span></td><td>訊息代發，用使用者自己的帳號（WhatsApp、Messenger、Slack 等）與他人溝通，並把委派的對話做到有結果。</td></tr>
+      <tr><td><span class="mono">mortgage-comparison</span></td><td>房貸比較，以房價、頭期款、貸款用途、年期與利率型態比較房貸，缺的數字明確標出不用猜。</td></tr>
+      <tr><td><span class="mono">muse-early-access</span></td><td>Muse 早期存取，回答早期存取計畫的問題、申請加入、查詢或撤回申請與錄取進度。</td></tr>
+      <tr><td><span class="mono">muse-feedback</span></td><td>Muse 意見回饋，把功能請求與使用意見送給 Muse 團隊，也可查詢或撤回已送出的回饋。</td></tr>
+      <tr><td><span class="mono">muse_db</span></td><td>Muse 資料庫查詢，以唯讀 SQL 查 Muse 的資料庫紀錄（對話、執行、目標、記憶、排程、Feed、Ideas、裝置同步）做診斷與交叉追蹤。</td></tr>
+      <tr><td><span class="mono">music-discovery</span></td><td>音樂探索，找正確的錄音版本、推薦音樂、建立或更新播放清單，並在指定裝置播放。</td></tr>
+      <tr><td><span class="mono">place-discovery</span></td><td>地點探索，找並比較餐廳、咖啡、商店、公園與景點，附驗證過的地址、營業時間、評分與地圖。</td></tr>
+      <tr><td><span class="mono">proactive-work</span></td><td>主動工作，背景主動工作的執行指引，讓分身在使用者未開口時先做準備並交回一個結果。</td></tr>
+      <tr><td><span class="mono">remember-products</span></td><td>記住商品，保存展示過的商品到命名清單，之後以商品卡重現（先刷新目錄商品的圖、名、價），不必重新搜尋，也能增刪與搬移清單。</td></tr>
+      <tr><td><span class="mono">restaurant-reservations</span></td><td>餐廳訂位，先找有真實空位的餐廳，再透過餐廳自己的訂位管道或平台訂位、改期或取消。</td></tr>
+      <tr><td><span class="mono">scheduling</span></td><td>排程協調，跨人、行事曆與時區找可行時間，放暫訂、寄邀請、分享預約連結或完成約會預訂。</td></tr>
+      <tr><td><span class="mono">self-awareness</span></td><td>自我認知，從實際檔案與工作區狀態回答關於 Muse 自身的問題，不靠猜測或訓練記憶。</td></tr>
+      <tr><td><span class="mono">share-ideas</span></td><td>分享 Ideas，僅在使用者明確要求時，才發佈可攜式的原生 Muse Idea。</td></tr>
+      <tr><td><span class="mono">shopping</span></td><td>購物，食品雜貨與餐點以外的一切商品：找貨、以圖搜貨、商店優惠、社群與 Marketplace 連結、比價與購買評估，含送禮與願望清單，結果以商品卡呈現。</td></tr>
+      <tr><td><span class="mono">smb-product-shots</span></td><td>商家商品照修圖，把要賣的商品照片修得更適合上架與社群貼文，先修圖再協助 Marketplace 上架；不處理自拍與人物寵物照，除非人物穿戴或手持要賣的商品。</td></tr>
+      <tr><td><span class="mono">social-content-performance</span></td><td>社群內容成效，分析貼文表現、下一篇貼什麼、系列企劃與內容計畫，與 social-publishing 搭配使用。</td></tr>
+      <tr><td><span class="mono">social-publishing</span></td><td>社群發文，為經營中的帳號撰寫貼文、文案、hashtag、回覆與企劃，用帳號自己的聲音與事實，經核准確切文案與媒體後才發佈或排程並逐篇驗證。</td></tr>
+      <tr><td><span class="mono">spoken-audio</span></td><td>語音訊息，傳語音訊息給使用者、為報告或排程朗讀文字，或把指定文字讀成音檔交付。</td></tr>
+      <tr><td><span class="mono">store-operations</span></td><td>店務營運，處理商店的商品、訂單、顧客與營運事項，先讀目前狀態再動手。</td></tr>
+      <tr><td><span class="mono">style-tryon</span></td><td>穿搭試穿，把購物結果中的服飾、鞋、包、帽、眼鏡渲染到使用者本人照片上比對（一件或 2–3 件並排），再協助購買所選，也可重設或刪除試穿用的照片。</td></tr>
+      <tr><td><span class="mono">subscription-status</span></td><td>訂閱狀態，回答 Muse 訂閱、方案、用量、token、重置時間與各方案價格問題。</td></tr>
+      <tr><td><span class="mono">task-management</span></td><td>任務管理，管理任務清單的做法；todo 是 Muse 自己的工作清單，不是使用者的待辦事項。</td></tr>
+      <tr><td><span class="mono">transcribe-recordings</span></td><td>錄音轉逐字稿，將音訊與影片分段轉錄，中斷後可續跑而不必重來。</td></tr>
+      <tr><td><span class="mono">translation</span></td><td>翻譯，先定目標語言，以及會影響結果的地區、受眾與目的，再進行翻譯。</td></tr>
+      <tr><td><span class="mono">trip-planning</span></td><td>旅遊規劃，在一份持續更新的行程中協調機票、住宿、交通、餐飲與活動，分清想法、選擇與已訂項目，也處理機場、入境、轉機等窄問題。</td></tr>
+      <tr><td><span class="mono">trip-transport</span></td><td>旅途交通，比較與預訂租車、火車、渡輪、巴士、單車、叫車與機場接送，並注意決定可行性的在地規則。</td></tr>
+      <tr><td><span class="mono">wearables-comms</span></td><td>穿戴通訊，處理穿戴裝置上的通話與通訊；「打給某人」是使用者本人要講的原生電話，不是 Muse 代講的對話。</td></tr>
+      <tr><td><span class="mono">wide-research</span></td><td>廣度研究，由一個管理者子代理把同一個研究任務扇出到多個獨立輸入，最後彙整成單一結果。</td></tr>
+      <tr><td><span class="mono">workout-planning</span></td><td>運動計畫，先知道使用者的目標與傷病、身體狀況或醫囑限制，才撰寫訓練課表。</td></tr>
+    </table>
+  </section>
+  <section class="block skill-group" data-source="platform">
+    <h2>平台附帶 Skills（124）</h2>
+    <p>位在 <span class="mono">/opt/hatch/skills</span>。這一層多數是各 connector 的附帶技能包，約 100 個沒有獨立 SKILL.md，功能就是讓對應服務的操作有固定劇本。與系統 57 重複者（例如 documents、shopping、goals、forget、image-search、media-library、muse_db、self-awareness、share-ideas、subscription-status、muse-early-access、muse-feedback、device-data、generate_podcast、social-content-performance、wide-research、wearables-comms）是同一技能的另一份收錄。本區只列名稱，按用途分組。</p>
+    <h3>通訊與社群</h3>
+    <p class="skill-names">facebook · facebook-cli · instagram · instagram-messages · messenger · meta-ads · meta-threads · threads · threads-messages · slack · zoom · muse-mail · gmail · outlook-mail · superhuman-mcp</p>
+    <h3>Google 與生產力</h3>
+    <p class="skill-names">google-calendar · google-contacts · google-docs · google-drive · google-forms · google-sheets · google-slides · google-tasks · notion · evernote · dropbox · box · asana · linear · todoist · rememberthemilk-mcp · calendly · granola · otter-mcp · readwise-mcp · studocu-mcp</p>
+    <h3>旅遊與地點</h3>
+    <p class="skill-names">booking · expedia · duffel · flightaware · ticketmaster · travel-planning · navigation · geo · places-search · opentable</p>
+    <h3>健康與穿戴</h3>
+    <p class="skill-names">apple-healthkit · google-health-connect · function-health · healthex · peloton · guided-workout · withings · zocdoc</p>
+    <h3>金融與商務</h3>
+    <p class="skill-names">plaid · quickbooks · square · stripe · shopify · shopify_ucp · shop_wallet · gumroad-mcp · klaviyo · ghl · mercury-mcp · printify · trustandwill-mcp</p>
+    <h3>媒體與創作</h3>
+    <p class="skill-names">audio · tts · voice-selector · podcast · canva · figma · gamma-mcp · descript-mcp · runway-mcp · krea-mcp · bfl-mcp · jellypod-mcp · vidiq-mcp · lovable · replit · vercel · wix-mcp · beehiiv-mcp · typeform-mcp · deepl-mcp · instacart</p>
+    <h3>系統與平台</h3>
+    <p class="skill-names">artifacts · spaces · connections · github · tailscale · home-assistant · philips-hue · tessie · zapier · skill-creator · proactivity · life_management · deglaze-mcp · circleback-mcp · meltflex-mcp</p>
+    <h3>與系統重複收錄</h3>
+    <p class="skill-names">device-data · documents · forget · goals · image-search · media-library · muse-early-access · muse-feedback · muse_db · self-awareness · share-ideas · shopping · social-content-performance · subscription-status · generate_podcast · wearable-comms · wearables-comms · wide-research</p>
+    <p class="small">重複收錄的項目是同一技能在平台層的另一份副本，盤點合計 194 個目錄條目時照目錄計數，未去重。</p>
+  </section>
+</div>
+
 <footer>
   <p>量測時間：2026-12-01 05:05 至 05:12（Asia/Taipei）。量測方法：實際執行 exec 命令、cron.list 與檔案系統掃描（du、dpkg、PATH 探測、網路實測）。規格會隨 VM 部署版本變動，本報告是 2026-12-01 的快照。</p>
 </footer>
@@ -591,6 +748,19 @@ footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-si
     bName.setAttribute('aria-pressed','true'); bSize.setAttribute('aria-pressed','false');
     renderProjects(projects.slice().sort(function(a,b){return a.n.localeCompare(b.n);}));
     animateBars(document.getElementById('panel-4'));
+  });
+
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll('.skill-filter'));
+  var skillGroups = Array.prototype.slice.call(document.querySelectorAll('.skill-group'));
+  filterBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var f = btn.getAttribute('data-filter');
+      filterBtns.forEach(function(b){ b.setAttribute('aria-pressed', b===btn ? 'true' : 'false'); });
+      skillGroups.forEach(function(g){
+        g.style.display = (f==='all' || g.getAttribute('data-source')===f) ? '' : 'none';
+      });
+      animateBars(document.getElementById('panel-6'));
+    });
   });
 })();
 </script>
