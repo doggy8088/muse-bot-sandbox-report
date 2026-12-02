@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse VM 環境盤點報告</title>
+<style>
+:root{--primary:#1f5f8b;--primary-dark:#174a6d;--bg:#f4f7f9;--surface:#ffffff;--muted-bg:#eaf1f6;--text:#1c2b36;--muted:#5a6d7a;--border:#cfdce4;--accent:#2e86c1;--warn-bg:#fdf3e3;--warn-border:#e8c87a;--ok:#1e8449}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.65;color:var(--text);background:var(--bg)}
+code,kbd{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px}
+.num,.bar-value,td.n, .stat-value{font-variant-numeric:tabular-nums}
+h1{font-size:20px;margin:0;color:var(--primary-dark)}
+h2{font-size:20px;margin:28px 0 10px;color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:6px}
+h3{font-size:15px;margin:20px 0 8px;color:var(--primary-dark)}
+p{font-size:15px;margin:8px 0}
+.small{font-size:13px;color:var(--muted)}
+.wrap{width:100%;padding:16px 20px 32px}
+header.top{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+header.top p{width:100%}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+nav.tabs button{font-family:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--primary);border-radius:8px;background:var(--surface);color:var(--primary);cursor:pointer;transition:background 180ms ease-out,color 180ms ease-out}
+nav.tabs button:hover{background:var(--muted-bg)}
+nav.tabs button[aria-selected="true"]{background:var(--primary);color:#fff}
+section.tab{display:none;width:100%}
+section.tab.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;width:100%}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%}
+.stat{background:var(--muted-bg);border-radius:8px;padding:10px 12px}
+.stat-label{font-size:13px;color:var(--muted)}
+.stat-value{font-size:20px;color:var(--primary-dark);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface)}
+th,td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;word-break:break-word}
+th{background:var(--muted-bg);color:var(--primary-dark);font-size:13px}
+.callout{width:100%;background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:8px;padding:12px 14px;margin:12px 0;font-size:15px}
+.callout.info{background:var(--muted-bg);border-color:var(--border)}
+footer{width:100%;margin-top:28px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13px;color:var(--muted)}
+/* bars */
+.bar-row{display:grid;grid-template-columns:230px 1fr 165px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)}
+.bar-row.half{grid-template-columns:170px 1fr 130px}
+.bar-label{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip}
+.bar-track{background:var(--muted-bg);border-radius:6px;height:16px;overflow:hidden}
+.bar-fill{background:var(--primary);height:100%;border-radius:6px;transition:width 220ms ease-out}
+.bar-value{font-size:13px;white-space:nowrap;text-align:right}
+@media(max-width:480px){
+ .wrap{padding:12px 10px 24px}
+ .bar-row,.bar-row.half{grid-template-columns:1fr;gap:2px}
+ .bar-row .bar-head{display:flex;justify-content:space-between;gap:8px;width:100%}
+ .bar-value{text-align:right}
+}
+/* donut */
+.donut-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut{width:170px;height:170px;border-radius:50%;background:conic-gradient(var(--primary) 0deg 332deg,#d7e5ee 332deg 360deg);display:flex;align-items:center;justify-content:center;flex:none}
+.donut-inner{width:104px;height:104px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--muted);text-align:center;padding:6px}
+.donut-inner b{font-size:20px;color:var(--primary-dark)}
+.legend{font-size:13px;line-height:1.9}
+/* segmented */
+.seg{display:inline-flex;border:1px solid var(--primary);border-radius:8px;overflow:hidden;margin:8px 0}
+.seg button{font-family:inherit;font-size:13px;padding:7px 13px;border:0;background:var(--surface);color:var(--primary);cursor:pointer;transition:background 160ms ease-out,color 160ms ease-out}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+ul.compact{font-size:13px;line-height:1.8;margin:6px 0;padding-left:20px;word-break:break-word}
+.tree{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:pre-wrap;word-break:break-word;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;width:100%}
+a{color:var(--primary)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<h1>Muse VM 環境盤點報告</h1>
+<p>本報告盤點本對話所在的這台 VM 執行環境（主機 <code>htch-runtime</code>）。所有數字與事實皆為量測當下實際執行指令、讀取 cron／hook 清單與掃描檔案系統所得；量不到的項目明寫「量不到」，不以推測補齊。報告未對外發佈，僅在本對話交付。</p>
+<p class="small">量測時間：2026-12-02 10:44–10:45（Asia/Taipei，CST，UTC+8）。作業系統 Ubuntu 24.04.5 LTS｜kernel 7.0.0-44-generic｜映像 IMAGE_ID=hatch-image，IMAGE_VERSION=0.1.46。</p>
+<nav class="tabs" role="tablist">
+<button role="tab" aria-selected="true" data-tab="overview">總覽</button>
+<button role="tab" aria-selected="false" data-tab="hwnet">硬體與網路</button>
+<button role="tab" aria-selected="false" data-tab="software">軟體清單</button>
+<button role="tab" aria-selected="false" data-tab="folders">資料夾結構</button>
+<button role="tab" aria-selected="false" data-tab="skills">Skills 盤點</button>
+<button role="tab" aria-selected="false" data-tab="agent">AI Agent 架構</button>
+</nav>
+</header>
+
+<section class="tab active" id="tab-overview">
+<h2>總覽</h2>
+<p>這台 VM 是一個以 systemd-nspawn 容器形式運行、底層 hypervisor 為 KVM 的執行環境：VM 層可見 4 vCPU 與約 7.7 GiB 記憶體，但 Runtime 另有沙箱配額（shared CPU 1.5、shared memory 6144 MiB），效能瓶頸以沙箱配額為準，兩個層次不可混為一談。home 目錄位於 150 GB 的 btrfs 磁碟（/dev/mapper/rv），目前僅用約 129 MB；根目錄為 7.5 GB overlay。使用者於今天（2026-12-02）才完成初始設定，因此 workspace、記憶與目標都還非常新：個人目標 0 個、追蹤項目 0 個、cron 共 28 個（幾乎全為系統排程）、hook 0 個。</p>
+<div class="stat-grid">
+<div class="stat"><div class="stat-label">vCPU（VM 層可見）</div><div class="stat-value num">4</div></div>
+<div class="stat"><div class="stat-label">記憶體總量（VM 層）</div><div class="stat-value num">7.7 GiB</div></div>
+<div class="stat"><div class="stat-label">沙箱配額 CPU / 記憶體</div><div class="stat-value num">1.5 / 6144 MiB</div></div>
+<div class="stat"><div class="stat-label">home 磁碟</div><div class="stat-value num">150 GB</div></div>
+<div class="stat"><div class="stat-label">系統 skills / 平台 skills / 自訂 skills</div><div class="stat-value num">57 / 149 / 0</div></div>
+<div class="stat"><div class="stat-label">Connectors（系統 / 自訂）</div><div class="stat-value num">209 / 0</div></div>
+<div class="stat"><div class="stat-label">Crons（總數）</div><div class="stat-value num">28</div></div>
+<div class="stat"><div class="stat-label">Hooks / Goals</div><div class="stat-value num">0 / 0</div></div>
+</div>
+<div class="grid" style="margin-top:14px">
+<div class="card">
+<h3>磁碟用量（重點掛載點）</h3>
+<div class="bar-row half"><span class="bar-label">/home/hatch（btrfs，150 GB）</span><span class="bar-track"><span class="bar-fill" style="display:block;width:1%"></span></span><span class="bar-value num">已用 129 MB・1%</span></div>
+<div class="bar-row half"><span class="bar-label">/（overlay，7.5 GB）</span><span class="bar-track"><span class="bar-fill" style="display:block;width:1%"></span></span><span class="bar-value num">已用 74 MB・1%</span></div>
+<div class="bar-row half"><span class="bar-label">/tmp（tmpfs，512 MB）</span><span class="bar-track"><span class="bar-fill" style="display:block;width:1%"></span></span><span class="bar-value num">已用 528 KB・1%</span></div>
+<p class="small">三個掛載點使用率都僅約 1%；橫條依比例幾乎不可見，屬實測結果而非繪圖錯誤。</p>
+</div>
+<div class="card">
+<h3>記憶體（量測當下快照）</h3>
+<div class="donut-wrap">
+<div class="donut" role="img" aria-label="記憶體已用約 92%"><div class="donut-inner"><b class="num">92%</b>已用</div></div>
+<div class="legend">
+總量 <span class="num">8,319,602,688 B（7.7 GiB）</span><br>
+已用 <span class="num">7,672,627,200 B</span><br>
+Available <span class="num">646,975,488 B</span><br>
+Buff/Cache <span class="num">806,961,152 B</span><br>
+Swap 總量 <span class="num">1,073,737,728 B</span>・已用 <span class="num">282,677,248 B</span>
+</div>
+</div>
+<p class="small">記憶體已用比例偏高、available 僅約 0.6 GiB，是量測當下的瞬時狀態；沙箱配額上限為 6144 MiB，低於 VM 層可見總量。</p>
+</div>
+</div>
+<div class="callout">重點提醒：/tmp 是上限僅 512 MB 的小型 tmpfs（實測 mount 參數 size=524288k）。大型下載、解壓縮或暫存檔不要放在 /tmp，應改用 home 底下的暫存目錄（例如 ~/workspace 底下），避免寫滿 tmpfs 影響同機其他工作。</div>
+<p>出口網路沒有固定 IP：多次實測 IPv4 在 Cloudflare 網段內輪替（104.29.194.33、104.29.194.187、104.29.196.209、104.29.197.139、104.29.200.165 等），另有一次經 Fastly 網段出去（87.81.226.126）；IPv6 同樣輪替。所有對外連線都經 egress proxy（hatch-egress-proxy:3128），地理判定隨出口節點而異，不可當成主機所在地。細節見「硬體與網路」頁籤。</p>
+</section>
+<section class="tab" id="tab-hwnet">
+<h2>硬體與網路</h2>
+<h3>主機與 CPU</h3>
+<table>
+<tr><th style="width:230px">項目</th><th>實測值</th></tr>
+<tr><td>主機名稱</td><td><code>htch-runtime</code></td></tr>
+<tr><td>作業系統</td><td>Ubuntu 24.04.5 LTS（Noble Numbat），VERSION_ID=24.04</td></tr>
+<tr><td>Kernel</td><td class="n">7.0.0-44-generic（#1 SMP PREEMPT_DYNAMIC，2026-11-06 建置）</td></tr>
+<tr><td>CPU 架構</td><td>x86_64（64-bit，Little Endian）</td></tr>
+<tr><td>虛擬化</td><td>Hypervisor vendor：KVM（full virtualization）；容器層 systemd-detect-virt 顯示 systemd-nspawn</td></tr>
+<tr><td>CPU 型號</td><td>AMD EPYC 9D25 126-Core Processor（Vendor：AuthenticAMD，family 26，model 17）</td></tr>
+<tr><td>vCPU</td><td class="n">4（lscpu：CPU(s) 4，Core(s) per socket 4，Thread(s) per core 1，Socket 1）</td></tr>
+<tr><td>快取</td><td>L1d 96 KiB、L1i 64 KiB、L2 2 MiB、L3 32 MiB（lscpu 實測）</td></tr>
+<tr><td>Uptime / Load</td><td>量測時 up 1:06–1:07；load average 約 0.61 / 0.54 / 0.57（其後一次量測 0.89 / 0.62 / 0.60，屬瞬時值）</td></tr>
+<tr><td>映像資訊</td><td>IMAGE_ID=hatch-image，IMAGE_VERSION=0.1.46（/etc/os-release 實測）；瀏覽器映像 Muse Browser 157.0.8103.81</td></tr>
+</table>
+<h3>VM 層規格 vs Runtime 沙箱配額</h3>
+<table>
+<tr><th style="width:230px">層次</th><th>實測值</th></tr>
+<tr><td>VM 層可見規格</td><td>vCPU <span class="num">4</span>；記憶體總量 <span class="num">8,319,602,688 B（7.7 GiB）</span>；Swap <span class="num">1,073,737,728 B（1.0 GiB）</span></td></tr>
+<tr><td>Runtime 沙箱配額</td><td>shared CPU <span class="num">1.5</span>；shared memory limit <span class="num">6144 MiB（6 GiB）</span>（runtime 提供的 cell 配額資訊）。cgroup v2 的 cpu.max／memory.max 在本環境讀不到有效上限值，此路徑量不到。</td></tr>
+</table>
+<div class="callout info">效能瓶頸以沙箱配額為準：即使 VM 層看得到 4 vCPU 與 7.7 GiB，實際可用的運算與記憶體受 1.5 shared CPU／6144 MiB 沙箱配額限制，兩個層次不要混為一談。</div>
+<h3>磁碟與記憶體明細</h3>
+<table>
+<tr><th style="width:230px">掛載點</th><th>類型</th><th>總量</th><th>已用</th><th>可用</th><th>使用率</th></tr>
+<tr><td>/home/hatch</td><td>btrfs（/dev/mapper/rv，compress-force=zstd:3）</td><td class="n">150 GB</td><td class="n">128–129 MB</td><td class="n">149 GB</td><td class="n">1%</td></tr>
+<tr><td>/</td><td>overlay（系統層）</td><td class="n">7.5 GB</td><td class="n">74 MB</td><td class="n">7.5 GB</td><td class="n">1%</td></tr>
+<tr><td>/tmp</td><td>tmpfs（size=524288k 上限）</td><td class="n">512 MB</td><td class="n">108 KB–528 KB</td><td class="n">512 MB</td><td class="n">1%</td></tr>
+<tr><td>/dev/shm</td><td>tmpfs</td><td class="n">794 MB</td><td class="n">0</td><td class="n">794 MB</td><td class="n">0%</td></tr>
+<tr><td>/var/tmp</td><td>tmpfs</td><td class="n">2.0 GB</td><td class="n">0</td><td class="n">2.0 GB</td><td class="n">0%</td></tr>
+</table>
+<p>記憶體明細（free／/proc/meminfo 快照）：總量 8,319,602,688 B、已用 7,672,627,200 B、free 138,117,120 B、shared 39,223,296 B、buff/cache 806,961,152 B、available 646,975,488 B；Swap 總量 1,073,737,728 B、已用 282,677,248 B、free 791,060,480 B。數值隨時間波動，第二次量測為已用 7.0 GiB、available 774 MiB、swap 已用 341 MiB。</p>
+<div class="callout">/tmp 風險：/tmp 是小型 tmpfs，上限 512 MB。大型下載與解壓要改用 home 底下的暫存目錄，不要用 /tmp。</div>
+<h3>出口 IP（多來源交叉實測）</h3>
+<p>出口為代理池、位址會輪替、無固定 IP。以下為量測期間實際測到的全部位址：</p>
+<table>
+<tr><th style="width:230px">協定</th><th>實測位址</th></tr>
+<tr><td>IPv4（多次量測）</td><td class="n">104.29.194.33、104.29.194.187、104.29.196.209、104.29.197.139、104.29.200.165、87.81.226.126</td></tr>
+<tr><td>IPv6（多次量測）</td><td class="n">2a04:4e41:0:4b0f::3e79:4b0f（格式異常回報，原文照錄）、2a04:4e41:4:6a0::919:6a0、2606:54c1:1:cd8::22d:11d、2606:54c1:1:daa::4:34a、2606:54c1:1:6f::292:89</td></tr>
+</table>
+<table>
+<tr><th style="width:230px">位址</th><th>ASN／組織</th><th>ISP</th><th>判定</th><th>地理判定（來源）</th></tr>
+<tr><td class="n">104.29.200.165</td><td>AS13335 Cloudflare, Inc.（org：Cloudflare WARP）</td><td>Cloudflare, Inc.</td><td>proxy=true、hosting=false、mobile=false（ip-api）；是否 Tor 出口：量不到；是否 VPN：WARP 屬性如左，專門的 VPN 旗標量不到</td><td>美國 Florida 州 Hialeah（ipinfo 與 ip-api 一致）</td></tr>
+<tr><td class="n">87.81.226.126</td><td>AS394192 Fastly, Inc.</td><td>Fastly, Inc.</td><td>proxy=false、hosting=false、mobile=false（ip-api）；是否 Tor／VPN：量不到專門旗標</td><td>美國 New York City（ipinfo）／美國 Seattle（ip-api），兩來源不一致</td></tr>
+</table>
+<p>CIDR：各查詢來源未回傳這兩個出口位址的 CIDR 欄位，量不到，不以網段推測代替。Shodan InternetDB 觀測：對 104.29.200.165 與 87.81.226.126 查詢皆回傳「No information available」，即無 Shodan 觀測到的開放埠或漏洞紀錄可列。地理判定隨出口節點而異、不可當主機所在地：同一台 VM 的出口曾被判定在 Hialeah、New York City 與 Seattle。</p>
+<h3>TLS 與 HTTP</h3>
+<table>
+<tr><th style="width:230px">項目</th><th>實測值（連線 example.com:443，經 egress proxy CONNECT）</th></tr>
+<tr><td>TLS 版本／Cipher</td><td>TLSv1.3／TLS_AES_256_GCM_SHA384／X25519／id-ecPublicKey</td></tr>
+<tr><td>HTTP 版本</td><td>ALPN 協商結果 http/1.1（curl http_version=1.1）；proxy 隧道以 HTTP/1.1 CONNECT 建立</td></tr>
+<tr><td>憑證核發者</td><td>CN=Hatch Sandbox Egress CA; O=Hatch（主旨 CN=example.com，SSL certificate verify ok）</td></tr>
+</table>
+<h3>內部網路</h3>
+<table>
+<tr><th style="width:230px">項目</th><th>實測值</th></tr>
+<tr><td>內部介面 host0</td><td class="n">IPv4 198.19.0.2/30；IPv6 fd8b:4f84:7d32:99::2/64；link-local fe80::70dc:7cff:fe34:2ffd/64；MAC 72:dc:7c:34:2f:fd；MTU 1500</td></tr>
+<tr><td>Loopback</td><td class="n">127.0.0.1/8、::1/128</td></tr>
+<tr><td>預設閘道</td><td class="n">default via 198.19.0.1 dev host0</td></tr>
+<tr><td>DNS 伺服器</td><td class="n">198.19.0.1、fd8b:4f84:7d32:99::1（/etc/resolv.conf，options edns0 trust-ad）</td></tr>
+<tr><td>Proxy 環境變數</td><td>HTTP_PROXY、HTTPS_PROXY、ALL_PROXY 與小寫 http_proxy、https_proxy、all_proxy 皆存在，指向 hatch-egress-proxy:3128（報告不列憑證內容）；NO_PROXY／no_proxy 皆存在，含 localhost、127.0.0.1、::1、198.19.0.1、198.19.0.2 與內部 IPv6 位址；另有 NODE_USE_ENV_PROXY=1</td></tr>
+</table>
+</section>
+
+<section class="tab" id="tab-software">
+<h2>軟體清單</h2>
+<p>系統套件總數：dpkg 資料庫共 <span class="num">789</span> 筆，其中狀態 ii（已安裝）<span class="num">784</span> 個。Python 套件：pip list 共 <span class="num">50</span> 行（含表頭，實際套件約 48 個），重點套件包括 numpy 1.26.4、pandas 2.1.4+dfsg、SciPy 1.11.4、matplotlib 3.6.3、plotly 5.15.0、seaborn 0.13.2、pillow 10.2.0、lxml 5.2.1、openpyxl 3.1.2、python-docx 1.1.0、PyYAML 6.0.1、requests 2.31.0、jsonschema 4.10.3、pip 24.0。</p>
+<table>
+<tr><th style="width:230px">工具</th><th>版本／狀態</th></tr>
+<tr><td>Python</td><td class="n">Python 3.12.3（python3；python 指令本身未安裝）</td></tr>
+<tr><td>Node.js</td><td class="n">v24.22.1</td></tr>
+<tr><td>npm</td><td class="n">10.9.4</td></tr>
+<tr><td>Bun</td><td class="n">1.4.4</td></tr>
+<tr><td>gcc</td><td class="n">gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0</td></tr>
+<tr><td>git</td><td class="n">git version 2.43.0</td></tr>
+<tr><td>gh</td><td class="n">gh version 2.102.0 (2026-09-30)</td></tr>
+<tr><td>jq</td><td class="n">jq-1.7</td></tr>
+<tr><td>sqlite3</td><td class="n">3.45.1 (2024-01-30)</td></tr>
+<tr><td>curl</td><td class="n">curl 8.5.0（OpenSSL/3.0.13）</td></tr>
+<tr><td>wget</td><td class="n">GNU Wget 1.21.4</td></tr>
+<tr><td>Go</td><td>未安裝</td></tr>
+<tr><td>Java</td><td>未安裝</td></tr>
+<tr><td>Ruby</td><td>未安裝</td></tr>
+<tr><td>PHP</td><td>未安裝</td></tr>
+<tr><td>Docker</td><td>未安裝</td></tr>
+<tr><td>Podman</td><td>未安裝</td></tr>
+<tr><td>kubectl</td><td>未安裝</td></tr>
+<tr><td>Helm</td><td>未安裝</td></tr>
+<tr><td>Terraform</td><td>未安裝</td></tr>
+<tr><td>Deno</td><td>未安裝</td></tr>
+<tr><td>pnpm</td><td>未安裝（指令不在 PATH；/opt/hatch-image/bin 內有 npm-package 相關項目，不計為 pnpm 安裝）</td></tr>
+<tr><td>yarn</td><td>未安裝</td></tr>
+</table>
+<h3>裝在 home 底下、VM 重建後仍會保留的工具鏈</h3>
+<p>實測 home 底下沒有 .dotnet、.cargo、.rustup、.nvm，也沒有 ~/toolchains 目錄：上述工具鏈皆不存在／量不到。home 底下實際存在的只有 .local（16 KB）、.ssh（8 KB）、.pki（68 KB）等小型目錄。系統層另有 /opt/hatch-image/bin（約 20 個項目，含 bun、codex、gws、npm、npx 等啟動器）與 /opt/hatch/bin（251 個項目，多為各 connector 的 CLI），與 home 工具鏈分開看待。</p>
+<h3>瀏覽器</h3>
+<p>瀏覽器為 Muse Browser（Chromium 衍生），版本 <span class="num">157.0.8103.81</span>，路徑 <code>/opt/meta-chromium/chrome</code>（MANIFEST.json 實測：chromium_version 157.0.8103.81，arch amd64）；另有啟動器 <code>/opt/hatch/bin/hatch-chromium-sandbox</code>。系統 PATH 中沒有 google-chrome、chromium-browser 或 firefox。</p>
+</section>
+<section class="tab" id="tab-folders">
+<h2>資料夾結構</h2>
+<p>home 目錄（/home/hatch）總用量實測約 <span class="num">52 MB</span>，絕大部分是 assets（48 MB，唯讀掛載的 squashfs 資產）；使用者實際產生的內容（workspace）僅約 3.0 MB。這與新 VM 的狀態一致：今天才完成初始設定，尚無長期累積的專案與檔案。</p>
+<h3>Home 頂層用量分布（du 實測）</h3>
+<div id="home-bars">
+<div class="bar-row"><span class="bar-label">assets</span><span class="bar-track"><span class="bar-fill" style="display:block;width:100%"></span></span><span class="bar-value num">48,868 KB・48 MB</span></div>
+<div class="bar-row"><span class="bar-label">workspace</span><span class="bar-track"><span class="bar-fill" style="display:block;width:6.1%"></span></span><span class="bar-value num">2,988 KB・3.0 MB</span></div>
+<div class="bar-row"><span class="bar-label">docs</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.6%"></span></span><span class="bar-value num">300 KB</span></div>
+<div class="bar-row"><span class="bar-label">agents</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.6%"></span></span><span class="bar-value num">296 KB</span></div>
+<div class="bar-row"><span class="bar-label">.pki</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.14%"></span></span><span class="bar-value num">68 KB</span></div>
+<div class="bar-row"><span class="bar-label">config</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.11%"></span></span><span class="bar-value num">52 KB</span></div>
+<div class="bar-row"><span class="bar-label">user</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.04%"></span></span><span class="bar-value num">20 KB</span></div>
+<div class="bar-row"><span class="bar-label">.local</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.03%"></span></span><span class="bar-value num">16 KB</span></div>
+<div class="bar-row"><span class="bar-label">subscriptions / memory</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.02%"></span></span><span class="bar-value num">各 12 KB</span></div>
+<div class="bar-row"><span class="bar-label">.ssh</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.02%"></span></span><span class="bar-value num">8 KB</span></div>
+<div class="bar-row"><span class="bar-label">hooks</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.01%"></span></span><span class="bar-value num">4 KB</span></div>
+<div class="bar-row"><span class="bar-label">data / .stagged-uploads / .hatch-db-change-signals</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0%"></span></span><span class="bar-value num">0 KB</span></div>
+</div>
+<h3>Workspace 專案／目錄（可切換排序）</h3>
+<p>workspace 頂層共 <span class="num">10</span> 個目錄（含隱藏目錄 .content-migrations 1 個），總量約 3.0 MB；onboarding_tour 一個目錄就占約 2.9 MB（新手導覽的圖片素材），其餘皆為系統與排程的骨架目錄，尚無使用者專案。</p>
+<div class="seg" role="group" aria-label="workspace 排序">
+<button id="sort-size" aria-pressed="true">依大小</button>
+<button id="sort-name" aria-pressed="false">依名稱</button>
+</div>
+<div id="ws-bars"></div>
+<h3>目錄樹</h3>
+<div class="tree">/home/hatch
+├─ AGENTS.md / SOUL.md / IDENTITY.md / USER.md / MEMORY.md / TOOLS.md
+├─ HEARTBEAT.md / PROACTIVE_PREFERENCES.md（根目錄 *.md 共 8 檔，詳下表）
+├─ assets/（48 MB，唯讀 squashfs 掛載）
+├─ workspace/（3.0 MB，頂層 10 個目錄）
+│  ├─ onboarding_tour/（2.9 MB）├─ system/（76 KB）├─ cron.d/（8 KB）
+│  ├─ self_improvement/（8 KB）├─ voices/（4 KB）
+│  └─ custom-skills/（0）・custom-connectors/（0）・spaces/（0）・scheduler/（0）
+├─ docs/（300 KB，24 個項目）├─ agents/（296 KB）├─ config/（52 KB）
+├─ memory/（12 KB：bank/ 3 檔、people/ 0 檔、groups/ 0 檔、products/ 0 檔）
+├─ hooks/（4 KB：definitions/・scripts/・state/・logs/・archive/ 皆空，runtime/ 1 支腳本）
+├─ user/（20 KB）├─ subscriptions/（12 KB）├─ data/（0）
+└─ .ssh/（8 KB）・.pki/（68 KB）・.local/（16 KB）
+
+/opt（系統層）
+├─ muse/skills/（57 個系統 skills，各有 SKILL.md）
+├─ hatch/skills/（149 個平台 skills 入口，多為 symlink）
+├─ hatch/connectors/（209 個系統 connectors）
+├─ hatch/bin/（251 個項目，connector CLI 與瀏覽器啟動器）
+├─ hatch/workflow-skills/、hatch/prompts/、hatch/runtime-cell/
+├─ hatch-image/bin/（約 20 個啟動器）
+└─ meta-chromium/（Muse Browser 157.0.8103.81）</div>
+<h3>Goals 目錄</h3>
+<p>goals 目錄數量：<span class="num">0</span>。實測 ~/workspace/goals 目錄尚不存在，user_goal 與 tracking 清單皆為空。goals 的用途是長期目標的工作區：每個目標有自己的 GOAL.md（助理對該目標的筆記）、給使用者看的 files/（該目標的文件）、內部帳本 hidden_files/（檢查紀錄、水位線與來源快照等不給使用者看的簿記），以及掛在該目標底下的所屬排程（goal-owned crons）。目前尚未建立任何目標，因此也還沒有這類目錄。</p>
+<h3>根目錄 *.md 檔案（家目錄根目錄，共 8 檔）</h3>
+<table>
+<tr><th style="width:230px">檔名</th><th>大小</th><th>行數</th><th>說明（已讀內容後撰寫）</th></tr>
+<tr><td>AGENTS.md</td><td class="n">886 B</td><td class="n">11</td><td>助理在本工作區的操作手冊，由助理自己維護，記錄 durable 的教訓與慣例。目前仍是起始模板：只有 Conventions 的寫法說明，尚未累積任何實際慣例條目。</td></tr>
+<tr><td>HEARTBEAT.md</td><td class="n">113 B</td><td class="n">3</td><td>heartbeat worker 的週期檢查清單，一行一項、下一個 tick 會讀取。目前只有模板說明，沒有任何檢查項目。</td></tr>
+<tr><td>IDENTITY.md</td><td class="n">253 B</td><td class="n">8</td><td>助理的身分檔案。Name 已填為 Muse（使用者今天指定）；Character、Vibe、Emoji 三個欄位仍是空白模板提示，尚未填寫。</td></tr>
+<tr><td>MEMORY.md</td><td class="n">233 B</td><td class="n">9</td><td>助理的 curated 長期記憶主檔，分 Facts／Preferences／Commitments 三節。目前三節皆空，只有模板註解，尚無任何 durable 記憶條目。</td></tr>
+<tr><td>PROACTIVE_PREFERENCES.md</td><td class="n">496 B</td><td class="n">15</td><td>使用者主動訊息偏好檔，含 Tell me about／Never tell me about／When／How 四節。目前各節皆為模板空白，僅 When 節保留預設說明（訊息可於本地時間 06:30–21:30 送達）。</td></tr>
+<tr><td>SOUL.md</td><td class="n">795 B</td><td class="n">12</td><td>助理的人格與語氣檔案，由助理維護、修改時應告知使用者。內容為起始人格準則（真誠有幫助、有主見、先想辦法再提問、珍惜使用者託付的存取），尚無使用者自訂修改。</td></tr>
+<tr><td>TOOLS.md</td><td class="n">337 B</td><td class="n">7</td><td>本機工具使用筆記（裝置暱稱、主機別名、環境 quirks）。目前是空白模板，只有用途說明，沒有任何實際條目。</td></tr>
+<tr><td>USER.md</td><td class="n">352 B</td><td class="n">11</td><td>使用者檔案。What to call them、Timezone、Notes 仍空白，Context 節也尚無內容。</td></tr>
+</table>
+</section>
+<section class="tab" id="tab-skills">
+<h2>Skills 盤點</h2>
+<p>什麼是 Skill：Skill 是給 Agent 的可重用行為劇本，不是程式插件。當使用者的任務符合某個 Skill 的適用情境時，Agent 先讀它的 SKILL.md，再照著劇本裡的步驟、判準與注意事項執行；劇本本身不直接執行程式，而是規範 Agent 如何運用既有工具與 connectors 完成那類任務。本次盤點掃描三個來源：系統 skills（/opt/muse/skills）57 個、自訂 skills（~/workspace/custom-skills）0 個、平台附帶 skills（/opt/hatch/skills）149 個，三來源合計 206 個入口（57＋149＋0＝206）。</p>
+<div class="seg" role="group" aria-label="Skills 來源篩選">
+<button data-filter="all" aria-pressed="true">全部</button>
+<button data-filter="system" aria-pressed="false">系統</button>
+<button data-filter="custom" aria-pressed="false">自訂</button>
+<button data-filter="platform" aria-pressed="false">平台</button>
+</div>
+<div data-source="system">
+<h3>系統 Skills（/opt/muse/skills，共 57 個，逐個列出）</h3>
+<table>
+<tr><th style="width:230px">Skill</th><th>用途（zh-TW）</th></tr>
+<tr><td>advertising-campaigns</td><td>廣告活動：規劃與管理廣告投放活動。</td></tr>
+<tr><td>business-finance</td><td>企業財務：記帳與開立發票等書記工作。</td></tr>
+<tr><td>custom-connector-setup</td><td>自訂連接器：把 Muse 未內建的服務透過 API 或 MCP 接上，並保存其連接文件與技能。</td></tr>
+<tr><td>customer-outreach</td><td>客戶外展：對客戶進行聯繫與 outreach。</td></tr>
+<tr><td>device-data</td><td>裝置資料：讀取已快取的聯絡人與行事曆，並可刪除 Muse 的本地副本而不動裝置。</td></tr>
+<tr><td>documents</td><td>文件：讀寫與修訂文件、PDF、試算表與簡報，並保留可編輯來源。</td></tr>
+<tr><td>email-management</td><td>電子郵件：從正確信箱找信、分流、草擬與寄送，收件人與核准須精確。</td></tr>
+<tr><td>event-tickets</td><td>活動票券：找對場次與座位、比較官方與二手總價，並在規則內買票、轉讓或轉售。</td></tr>
+<tr><td>file-hosting</td><td>檔案託管：把檔案放到對的人能開啟的位置並回傳安全連結。</td></tr>
+<tr><td>financial-planning</td><td>財務規劃：依實際支出、餘額與到期日做預算、購買可行性與還債計畫。</td></tr>
+<tr><td>fitness-tracking</td><td>健身追蹤：用裝置與 App 的可比數據回顧活動、睡眠、恢復與身體量測。</td></tr>
+<tr><td>flight-booking</td><td>機票訂購：以驗證過的總價與時間搜尋並訂購最合適的完整航班。</td></tr>
+<tr><td>flight-tracking</td><td>航班追蹤：查詢航班即時狀態，並監控已訂行程的異動與票價變化。</td></tr>
+<tr><td>forget</td><td>遺忘個資：移除使用者明確要求忘記的資訊及其副本與再生來源。</td></tr>
+<tr><td>form-design</td><td>表單設計：設計表單的結構與欄位。</td></tr>
+<tr><td>generate_podcast</td><td>Podcast 製作：研究、寫稿並製作單人或多人聲的 podcast、簡報或朗讀摘要。</td></tr>
+<tr><td>goals</td><td>目標指引：協助使用者建立與推進目標的指引資產。</td></tr>
+<tr><td>groceries</td><td>生鮮與外送：從使用者選的商店或外送 App 買雜貨、食材或熟食。</td></tr>
+<tr><td>health-review</td><td>健康回顧：整理健康紀錄與近期變化成清楚摘要與就診提問。</td></tr>
+<tr><td>home-control</td><td>智慧家庭：控制家中裝置與情境、查看攝影機事件，並確認變更已生效。</td></tr>
+<tr><td>home-search</td><td>找房搜尋：搜尋住宅物件。</td></tr>
+<tr><td>hotel-booking</td><td>住宿訂購：以全程總價、地點、房型與條款比較並訂購住宿。</td></tr>
+<tr><td>image-search</td><td>圖片搜尋：以文字查詢在網路上找圖片網址與來源頁。</td></tr>
+<tr><td>knowledge-organization</td><td>知識整理：在 Notion、Evernote、Google 文件與雲端硬碟等 App 裡找與整理筆記文件。</td></tr>
+<tr><td>live-page-checks</td><td>即時頁面檢查：在已知商店檢查商品目前價格、庫存或供應狀況。</td></tr>
+<tr><td>marketplaces</td><td>二手市集：在 eBay、Facebook Marketplace、Craigslist 等平台買賣或估價二手物品。</td></tr>
+<tr><td>media-library</td><td>媒體庫：搜尋與檢視使用者的照片庫，包含已連接裝置的相簿。</td></tr>
+<tr><td>meeting-follow-up</td><td>會議後續：把會議筆記、逐字稿或錄音轉成決策、負責人行動項與後續訊息。</td></tr>
+<tr><td>messaging</td><td>訊息代發：從使用者自己的帳號在 WhatsApp、Messenger、Slack 等平台傳訊並跟進對話。</td></tr>
+<tr><td>mortgage-comparison</td><td>房貸比較：比較房貸方案。</td></tr>
+<tr><td>muse-early-access</td><td>Muse 早期存取：回答早期存取計畫問題、加入或退出申請與入選進度。</td></tr>
+<tr><td>muse-feedback</td><td>Muse 意見回饋：向 Muse 團隊送出、查看、檢查或撤回意見與功能請求。</td></tr>
+<tr><td>muse_db</td><td>資料庫檢視：以 muse.db 工具檢查 Muse 的資料庫紀錄。</td></tr>
+<tr><td>music-discovery</td><td>音樂探索：找確切錄音、推薦音樂、建立或更新播放清單並在指定裝置播放。</td></tr>
+<tr><td>place-discovery</td><td>地點探索：找並比較餐廳、咖啡店、商店、公園與景點，附驗證過的位置、營業時間與地圖。</td></tr>
+<tr><td>proactive-work</td><td>主動工作：在背景主動推進與準備工作的劇本。</td></tr>
+<tr><td>remember-products</td><td>記住商品：保存展示過的商品清單，之後免重新搜尋即可再以商品卡呈現。</td></tr>
+<tr><td>restaurant-reservations</td><td>餐廳訂位：找有真實空位的餐廳，並透過其訂位管道訂位、改期或取消。</td></tr>
+<tr><td>scheduling</td><td>排程協調：跨人員、行事曆與時區找時間，放保留、寄邀請、分享預約連結或訂約會。</td></tr>
+<tr><td>self-awareness</td><td>自我覺察：助理理解自身狀態與能力的劇本。</td></tr>
+<tr><td>share-ideas</td><td>分享想法：分享 Ideas 頁籤中的想法。</td></tr>
+<tr><td>shopping</td><td>購物：找、比價與購買真實商品（含價格、圖片與商品頁），以及送禮與願望清單；生鮮熟食除外。</td></tr>
+<tr><td>smb-product-shots</td><td>商品照修圖：把商家要賣的商品照片修得更適合上架與社群分享。</td></tr>
+<tr><td>social-content-performance</td><td>社群內容成效：分析社群內容的表現。</td></tr>
+<tr><td>social-publishing</td><td>社群發佈：在社群平台發佈內容。</td></tr>
+<tr><td>spoken-audio</td><td>語音訊息：傳語音訊息給使用者，或把文字朗讀成音訊檔。</td></tr>
+<tr><td>store-operations</td><td>商店營運：經營商店的日常營運工作。</td></tr>
+<tr><td>style-tryon</td><td>穿搭試穿：把購物結果的服飾鞋包渲染到使用者本人照片上試穿，再協助購買。</td></tr>
+<tr><td>subscription-status</td><td>訂閱狀態：回答 Muse 訂閱、方案、用量、token 與重設時間等問題。</td></tr>
+<tr><td>task-management</td><td>任務管理：管理待辦與任務。</td></tr>
+<tr><td>transcribe-recordings</td><td>錄音轉錄：分段轉錄音訊或影片，中斷後可續作不重來。</td></tr>
+<tr><td>translation</td><td>翻譯：翻譯文字內容。</td></tr>
+<tr><td>trip-planning</td><td>旅行規劃：在一份活行程裡協調航班、住宿、交通、餐飲與活動。</td></tr>
+<tr><td>trip-transport</td><td>旅途交通：比較與訂購租車、火車、渡輪、巴士、單車、接送等交通。</td></tr>
+<tr><td>wearables-comms</td><td>穿戴通訊：透過眼鏡等穿戴裝置進行通話與簡訊。</td></tr>
+<tr><td>wide-research</td><td>廣泛研究：進行大範圍、多來源的研究。</td></tr>
+<tr><td>workout-planning</td><td>運動規劃：規劃運動訓練。</td></tr>
+</table>
+</div>
+<div data-source="custom">
+<h3>自訂 Skills（~/workspace/custom-skills，共 0 個）</h3>
+<p>實測該目錄存在但為空（0 個項目），目前沒有任何使用者自訂 skill。</p>
+</div>
+<div data-source="platform">
+<h3>平台附帶 Skills（/opt/hatch/skills，共 149 個，依用途分組緊湊列出）</h3>
+<p>這 149 個入口多數是各 connector 的附帶技能包：以 symlink 指向 /opt/hatch/connectors 底下對應 connector，或指向 /opt/muse/skills 的系統 skill。經 ls -la 與 symlink 解析實測，約 123 個是純 connector symlink、沒有獨立 SKILL.md；其餘約 26 個指向系統 skills 或本身含 SKILL.md，與系統 skills 重複收錄（例如 documents、device-data、forget、goals、image-search、media-library、muse_db、shopping 等在兩個目錄都出現）。以下分組清單列出全部 149 個名稱，分組計數合計 16＋36＋14＋11＋21＋23＋28＝149。</p>
+<p><b>通訊社群（16）</b></p>
+<ul class="compact"><li>facebook, facebook-cli, instagram, instagram-messages, intercom-mcp, messenger, meta-threads, moltbook, quo-mcp, slack, threads, threads-messages, wearable-comms, wearables-comms, whatsapp, zoom</li></ul>
+<p><b>生產力（36）</b></p>
+<ul class="compact"><li>asana, box, calendly, circleback-mcp, deepl-mcp, documents, dropbox, evernote, form-mcp, github, gmail, google-calendar, google-contacts, google-docs, google-drive, google-forms, google-sheets, google-slides, google-tasks, granola, life_management, linear, muse-mail, notion, otter-mcp, outlook-calendar, outlook-contacts, outlook-mail, readai-mcp, readwise-mcp, rememberthemilk-mcp, studocu-mcp, superhuman-mcp, todoist, typeform-mcp, zapier</li></ul>
+<p><b>旅遊與物流（14）</b></p>
+<ul class="compact"><li>aftership, booking, duffel, expedia, flightaware, flexport-mcp, geo, mobimatter-mcp, navigation, opentable, places-search, tessie, ticketmaster, travel-planning</li></ul>
+<p><b>健康（11）</b></p>
+<ul class="compact"><li>apple-healthkit, function-health, google-health-connect, guided-workout, health, healthex, meltflex-mcp, nutrition, peloton, withings, zocdoc</li></ul>
+<p><b>金融商務（21）</b></p>
+<ul class="compact"><li>coinbase-mcp, deglaze-mcp, ghl, gumroad-mcp, instacart, klaviyo, mercury-mcp, meta-ads, plaid, polymarket, price-tracker, printify, quickbooks, robinhood-mcp, shop_wallet, shopify, shopify_ucp, shopping, square, stripe, trustandwill-mcp</li></ul>
+<p><b>媒體創作（23）</b></p>
+<ul class="compact"><li>audio, beehiiv-mcp, bfl-mcp, canva, descript-mcp, figma, gamma-mcp, generate_podcast, heygen-mcp, image-search, jellypod-mcp, krea-mcp, magnific-mcp, media-library, podcast, runway-mcp, social-competitor-analysis, social-content-performance, speak-ai-mcp, spotify, tts, upload-post-mcp, vidiq-mcp</li></ul>
+<p><b>系統平台（28）</b></p>
+<ul class="compact"><li>arlo, artifacts, composio-mcp, connections, device-data, forget, goals, hasdata-mcp, home-assistant, lovable, muse-early-access, muse-feedback, muse_db, philips-hue, proactivity, replit, ring, self-awareness, share-ideas, skill-creator, spaces, subscription-status, tailscale, vercel, voice-selector, wide-research, wix-mcp, zite-mcp</li></ul>
+</div>
+</section>
+
+<section class="tab" id="tab-agent">
+<h2>AI Agent 架構</h2>
+<h3>模型與身分</h3>
+<table>
+<tr><th style="width:230px">項目</th><th>實測／現況</th></tr>
+<tr><td>模型</td><td>Muse Spark，版本 1.3，屬 Meta 的 Muse 模型家族（Muse Spark 1.3）；產品名 Muse，由 Meta 建立。</td></tr>
+<tr><td>助理名稱</td><td>Muse（使用者於 2026-12-02 指定，IDENTITY.md 的 Name 已填）</td></tr>
+<tr><td>使用者</td><td>YourName（USER.md 的 Name 已填；稱呼、時區、備註欄位仍空白）</td></tr>
+</table>
+<h3>全域 AGENTS.md</h3>
+<p>全機實測（find /opt 與 /home）只有 <span class="num">1</span> 份 AGENTS.md：位於 /home/hatch/AGENTS.md，886 B、11 行。性質是助理的操作手冊：記錄工作慣例、工具 quirks 與教訓，目前仍是起始模板、尚無實際慣例條目（詳「資料夾結構」頁籤的根目錄 *.md 表）。</p>
+<h3>人格與身分檔案現況</h3>
+<table>
+<tr><th style="width:230px">檔案</th><th>現況</th></tr>
+<tr><td>SOUL.md（795 B，12 行）</td><td>人格檔案，含起始準則：真誠有幫助而非表演式、有主見、先想辦法再提問、珍惜託付的存取且不說教。尚無自訂修改。</td></tr>
+<tr><td>IDENTITY.md（253 B，8 行）</td><td>Name=Muse 已填；Character、Vibe、Emoji 未填（仍是模板提示文字）。</td></tr>
+<tr><td>USER.md（352 B，11 行）</td><td>Name=YourName 已填；What to call them、Timezone、Notes 未填；Context 節空白。</td></tr>
+</table>
+<h3>記憶架構</h3>
+<table>
+<tr><th style="width:230px">項目</th><th>實測值</th></tr>
+<tr><td>MEMORY.md</td><td class="n">233 B，9 行；Facts／Preferences／Commitments 三節皆空</td></tr>
+<tr><td>每日日誌</td><td class="n">0 份（~/memory 底下沒有 YYYY-MM-DD.md 形式的每日日誌，日期範圍：無）</td></tr>
+<tr><td>memory/bank</td><td>3 檔：world.md（73 B，4 行）、experience.md（69 B，4 行）、opinions.md（68 B，4 行），皆為 runtime 管理的近空檔案</td></tr>
+<tr><td>people／groups</td><td class="n">people 0 檔、groups 0 檔（目錄存在，無 INDEX.md、無任何人物或群組檔案）；另有 products 目錄 0 檔</td></tr>
+<tr><td>Alignment 合成</td><td>~/dreams/alignment/derived/ALIGNMENT_SYNTHESIS.md 不存在（實測該路徑無檔案；此合成為夜間產生，新 VM 尚未產生）</td></tr>
+<tr><td>Runtime 管理、只能讀不能改</td><td>~/memory/bank/ 與 ~/memory/index/ 由 runtime 管理，助理只能讀、不可直接編輯；策展記憶寫入 ~/MEMORY.md 與 ~/memory/people、~/memory/groups</td></tr>
+</table>
+<h3>安全與權限</h3>
+<p>登入憑證的保存方式採 Secure Vault 概念：密碼、API 金鑰與一次性驗證碼不進對話、不進記憶、不進一般檔案；網站登入由瀏覽器透過安全輸入卡或已存登入處理，助理看不到憑證明文。對外操作（寄信、發文、購買、刪除等難以復原或會代表使用者發言的動作）需要使用者核准：runtime 會跳出核准卡，使用者的決定為最終決定，核准只涵蓋其實際核准的那個動作與內容。網路出口採 egress 代理與網域核准制：所有對外連線經 hatch-egress-proxy（3128 埠），TLS 由 Hatch Sandbox Egress CA 簽發的憑證攔截驗證（實測 issuer 如「硬體與網路」頁籤所示），未核准的出口目的地會被擋下。瀏覽器環境有兩種：cloud（雲端瀏覽器，含 Environment 1 與 Environment 2 兩個環境）與 device（使用者裝置上的瀏覽器）；本次量測當下 device 瀏覽器無可用裝置，僅 cloud 可用。</p>
+<h3>Connectors、Hooks、Crons、Goals 計數</h3>
+<table>
+<tr><th style="width:230px">類別</th><th>計數與明細</th></tr>
+<tr><td>Connectors</td><td>系統 <span class="num">209</span> 個（/opt/hatch/connectors，含 gmail、google_calendar、google_docs、google_drive、google_sheets、duffel、expedia、facebook_cli、instagram、spotify、stripe、shopify、ticketmaster、uber_courier 等）；自訂 <span class="num">0</span> 個（~/workspace/custom-connectors 為空）。合計 209。</td></tr>
+<tr><td>Hooks</td><td>共 <span class="num">0</span> 個（hooks.list 含停用者實測為空）。~/hooks/scripts 資料夾為空，沒有未註冊的腳本；~/hooks/runtime/hatch_hook_runtime.sh 是 hook 執行時共用的 runtime 腳本，不是 hook 本身，特此分開註明。</td></tr>
+<tr><td>Crons</td><td>總數 <span class="num">28</span> 個，全數啟用。分類：使用者排程 1 個（agentic-feature-tour，每日 13:59:34）；系統排程 26 個（deterministic-doctor 每小時 1 次、feed-pulse-00 至 feed-pulse-23 共 24 個每日排程、profile-image 每 168 小時 1 次）；heartbeat 1 個（heartbeat，每 30 分鐘，mode=heartbeat）。1＋26＋1＝28，與總數一致。</td></tr>
+<tr><td>Goals</td><td>個人目標 <span class="num">0</span> 個（user_goal.list 為空）；助理追蹤目標 <span class="num">0</span> 個（tracking.list 為空）。合計 0。</td></tr>
+</table>
+</section>
+
+<footer>
+量測時間：2026-12-02 10:44–10:45（Asia/Taipei，CST，UTC+8），本頁數字為該時段多次量測的快照，瞬時值（如 load average、記憶體已用、出口 IP）以文中標示的量測當下值為準。量測方法：實際執行指令（uname、lscpu、free、df、du、dpkg、pip list、各工具 --version、ip addr、/etc/resolv.conf 與 proxy 環境變數存在性檢查、多來源出口 IP 查詢與 TLS 連線檢查）、cron／hook 清單讀取（cron.list、hooks.list、user_goal.list、tracking.list）與檔案系統掃描（find、ls -la、du --max-depth、逐檔 wc 與內容閱讀）。報告中不含任何憑證、token 或密碼明文；proxy 僅列主機與埠。規格會隨部署版本變動，本報告是量測當下的快照。
+</footer>
+</div>
+<script>
+document.querySelectorAll('nav.tabs button').forEach(function(b){
+ b.addEventListener('click',function(){
+  document.querySelectorAll('nav.tabs button').forEach(function(x){x.setAttribute('aria-selected','false')});
+  b.setAttribute('aria-selected','true');
+  document.querySelectorAll('section.tab').forEach(function(s){s.classList.remove('active')});
+  document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+ });
+});
+var wsData=[
+ {name:'onboarding_tour',kb:2968,label:'2.9 MB'},
+ {name:'system',kb:76,label:'76 KB'},
+ {name:'cron.d',kb:8,label:'8 KB'},
+ {name:'self_improvement',kb:8,label:'8 KB'},
+ {name:'voices',kb:4,label:'4 KB'},
+ {name:'.content-migrations',kb:4,label:'約 4 KB 以下'},
+ {name:'custom-connectors',kb:0,label:'0 KB'},
+ {name:'custom-skills',kb:0,label:'0 KB'},
+ {name:'scheduler',kb:0,label:'0 KB'},
+ {name:'spaces',kb:0,label:'0 KB'}
+];
+function renderWs(mode){
+ var data=wsData.slice();
+ if(mode==='size'){data.sort(function(a,b){return b.kb-a.kb||a.name.localeCompare(b.name)})}
+ else{data.sort(function(a,b){return a.name.localeCompare(b.name)})}
+ var max=2968,html='';
+ data.forEach(function(d){
+  var w=d.kb===0?0:Math.max(0.3,d.kb/max*100);
+  html+='<div class="bar-row"><span class="bar-label">'+d.name+'</span><span class="bar-track"><span class="bar-fill" style="display:block;width:'+w+'%"></span></span><span class="bar-value num">'+d.label+'</span></div>';
+ });
+ document.getElementById('ws-bars').innerHTML=html;
+}
+renderWs('size');
+document.getElementById('sort-size').addEventListener('click',function(){this.setAttribute('aria-pressed','true');document.getElementById('sort-name').setAttribute('aria-pressed','false');renderWs('size')});
+document.getElementById('sort-name').addEventListener('click',function(){this.setAttribute('aria-pressed','true');document.getElementById('sort-size').setAttribute('aria-pressed','false');renderWs('name')});
+document.querySelectorAll('[data-filter]').forEach(function(b){
+ b.addEventListener('click',function(){
+  document.querySelectorAll('[data-filter]').forEach(function(x){x.setAttribute('aria-pressed','false')});
+  b.setAttribute('aria-pressed','true');
+  var f=b.dataset.filter;
+  document.querySelectorAll('[data-source]').forEach(function(el){
+   el.style.display=(f==='all'||el.dataset.source===f)?'':'none';
+  });
+ });
+});
+</script>
+</body>
+</html>
